@@ -7,6 +7,7 @@ import { useTreeContext } from "../context/TreeContext";
 import { Person } from "@/src/types/family";
 import { PERSON_NODE_WIDTH, PERSON_NODE_HEIGHT } from "../utils/layoutGraph";
 import { PersonNodeActions } from "./PersonNodeActions";
+import { useTranslation } from "@/src/i18n";
 
 export function PersonNode({ id, data }: NodeProps) {
   const {
@@ -22,6 +23,7 @@ export function PersonNode({ id, data }: NodeProps) {
     selectedPersonId,
   } = useTreeContext();
 
+  const { t } = useTranslation(["tree", "common"]);
   const [hovered, setHovered] = useState(false);
   const person = data.person as Person;
   const generation = (data.generation as number) ?? 1;
@@ -35,28 +37,28 @@ export function PersonNode({ id, data }: NodeProps) {
     : isPlaceholder
     ? "border-dashed border-amber-500/80 hover:border-amber-400 shadow-amber-950/20"
     : isMale
-    ? "border-sky-500/70 hover:border-sky-400"
+    ? "border-sky-300 dark:border-sky-500/70 hover:border-sky-400"
     : isFemale
-    ? "border-rose-400/70 hover:border-rose-300"
-    : "border-slate-500 hover:border-slate-300";
+    ? "border-rose-300 dark:border-rose-400/70 hover:border-rose-300"
+    : "border-slate-300 dark:border-slate-500 hover:border-slate-400";
 
   const genderBg = isPlaceholder
-    ? "bg-amber-950/20"
+    ? "bg-amber-50/60 dark:bg-amber-950/20"
     : isMale
-    ? "bg-sky-950/40"
+    ? "bg-sky-50/70 dark:bg-sky-950/40"
     : isFemale
-    ? "bg-rose-950/40"
-    : "bg-slate-900/60";
+    ? "bg-rose-50/70 dark:bg-rose-950/40"
+    : "bg-slate-50 dark:bg-slate-900/60";
 
   const avatarRingColor = isSelected
     ? "ring-2 ring-amber-400 border-amber-300"
     : isPlaceholder
     ? "border-amber-500/70 border-dashed"
     : isMale
-    ? "ring-2 ring-sky-500/40 border-sky-400/80"
+    ? "ring-2 ring-sky-400/40 border-sky-400/80"
     : isFemale
-    ? "ring-2 ring-rose-500/40 border-rose-400/80"
-    : "ring-2 ring-slate-600/40 border-slate-500";
+    ? "ring-2 ring-rose-400/40 border-rose-400/80"
+    : "ring-2 ring-slate-400/40 border-slate-400";
 
   // Format short birth/death year
   const rawBirth = person.birthDate ? new Date(person.birthDate).getFullYear() : null;
@@ -66,7 +68,9 @@ export function PersonNode({ id, data }: NodeProps) {
   const yearText = birthYear || deathYear ? `${birthYear ?? "?"} - ${deathYear ?? ""}` : null;
 
   const displayName = isPlaceholder
-    ? `${person.firstName} ${person.lastName}`
+    ? (person.firstName || person.lastName
+        ? `${person.firstName} ${person.lastName}`.trim()
+        : `${isMale ? t("common:gender.maleSpouse") : t("common:gender.femaleSpouse")} (${t("tree:unknownName")})`)
     : person.lastName
     ? `${person.lastName} ${person.firstName}`
     : person.firstName;
@@ -92,7 +96,7 @@ export function PersonNode({ id, data }: NodeProps) {
           onViewPerson(id);
         }
       }}
-      className={`relative rounded-2xl border p-2 flex flex-col items-center justify-between text-center cursor-pointer transition-all shadow-md bg-slate-900/95 backdrop-blur-sm ${genderBg} ${borderColor}`}
+      className={`relative rounded-2xl border p-2 flex flex-col items-center justify-between text-center cursor-pointer transition-all shadow-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm ${genderBg} ${borderColor}`}
       style={{
         width: PERSON_NODE_WIDTH,
         height: PERSON_NODE_HEIGHT,
@@ -145,16 +149,16 @@ export function PersonNode({ id, data }: NodeProps) {
 
       {/* Top Header: Generation badge & Spouse label */}
       <div className="w-full flex items-center justify-between text-[9px] px-0.5">
-        <span className="font-bold text-amber-300 tracking-wider uppercase">
-          Đời {generation}
+        <span className="font-bold text-amber-600 dark:text-amber-300 tracking-wider uppercase">
+          {t("tree:genLabel", { gen: generation })}
         </span>
         {person.spouseLabel ? (
-          <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium truncate max-w-16">
+          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 font-medium truncate max-w-16">
             {person.spouseLabel}
           </span>
         ) : isPlaceholder ? (
-          <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium">
-            Khuyết danh
+          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 font-medium">
+            {t("tree:unknownName")}
           </span>
         ) : (
           <span />
@@ -164,7 +168,7 @@ export function PersonNode({ id, data }: NodeProps) {
       {/* Main Focus: Portrait Photo / Avatar Frame */}
       <div className="relative my-0.5 group">
         <div
-          className={`w-14 h-14 rounded-full overflow-hidden border-2 flex items-center justify-center bg-slate-950/80 shadow-md transition-transform group-hover:scale-105 ${avatarRingColor}`}
+          className={`w-14 h-14 rounded-full overflow-hidden border-2 flex items-center justify-center bg-slate-100 dark:bg-slate-950/80 shadow-md transition-transform group-hover:scale-105 ${avatarRingColor}`}
         >
           {person.photoURL ? (
             <Image
@@ -176,7 +180,7 @@ export function PersonNode({ id, data }: NodeProps) {
               className="w-full h-full object-cover"
             />
           ) : isPlaceholder ? (
-            <span className="text-xl text-amber-300/80">👤</span>
+            <span className="text-xl text-amber-600 dark:text-amber-300/80">👤</span>
           ) : (
             <span className="text-2xl select-none">
               {isMale ? "👨" : isFemale ? "👩" : "👤"}
@@ -187,8 +191,8 @@ export function PersonNode({ id, data }: NodeProps) {
         {/* Hover Camera Badge when Editor */}
         {isEditor && hovered && (
           <div
-            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center text-[10px] text-slate-200 shadow-md"
-            title="Nhấn để đổi ảnh"
+            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 flex items-center justify-center text-[10px] text-slate-700 dark:text-slate-200 shadow-md"
+            title={t("tree:clickToChangePhoto")}
           >
             📷
           </div>
@@ -198,8 +202,8 @@ export function PersonNode({ id, data }: NodeProps) {
       {/* Person Name */}
       <div className="w-full px-0.5">
         <div
-          className={`font-semibold text-xs text-slate-100 truncate ${
-            isPlaceholder ? "text-amber-200/90 italic" : ""
+          className={`font-semibold text-xs text-slate-900 dark:text-slate-100 truncate ${
+            isPlaceholder ? "text-amber-700 dark:text-amber-200/90 italic" : ""
           }`}
           title={displayName}
         >
@@ -208,13 +212,13 @@ export function PersonNode({ id, data }: NodeProps) {
       </div>
 
       {/* Birth & Death Year */}
-      <div className="w-full text-[10px] text-slate-400 truncate px-0.5">
+      <div className="w-full text-[10px] text-slate-500 dark:text-slate-400 truncate px-0.5">
         {isPlaceholder ? (
-          <span className="text-amber-400/90 font-medium">
-            ✏️ Thêm thông tin
+          <span className="text-amber-600 dark:text-amber-400/90 font-medium">
+            {t("tree:addInfo")}
           </span>
         ) : (
-          yearText ?? <span className="text-slate-500 italic">Chưa rõ năm</span>
+          yearText ?? <span className="text-slate-400 dark:text-slate-500 italic">{t("tree:unknownYear")}</span>
         )}
       </div>
 

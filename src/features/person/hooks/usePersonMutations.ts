@@ -7,11 +7,11 @@ import { useAuth } from "@/src/features/auth/hooks/useAuth";
 
 type NewPerson = Omit<Person, "id" | "marriageIds" | "createdBy" | "createdAt" | "updatedAt">;
 
-export function usePersonMutations() {
+export function usePersonMutations(familyId?: string) {
   const { user } = useAuth();
 
   async function addPerson(data: NewPerson) {
-    const docRef = await addDoc(peopleCollection(), {
+    const docRef = await addDoc(peopleCollection(familyId), {
       ...data,
       id: "",
       marriageIds: [],
@@ -36,11 +36,11 @@ export function usePersonMutations() {
       }
     }
 
-    await updateDoc(personDoc(personId), cleanData);
+    await updateDoc(personDoc(personId, familyId), cleanData);
   }
 
   async function deletePerson(personId: string) {
-    await deleteDoc(personDoc(personId));
+    await deleteDoc(personDoc(personId, familyId));
   }
 
   return { addPerson, updatePerson, deletePerson };

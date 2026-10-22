@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Person, Marriage } from "@/src/types/family";
 import { PersonFormData } from "./PersonFormModal";
+import { useTranslation } from "@/src/i18n";
 
 interface Props {
   person: Person;
@@ -23,10 +24,9 @@ export function AddSpouseModal({
   onSubmit,
   onCancel,
 }: Props) {
+  const { t } = useTranslation(["tree", "common"]);
   const currentCount = existingMarriages.length;
   const defaultOrder = currentCount + 1;
-
-  // Opposite gender default
   const defaultGender = person.gender === "female" ? "male" : "female";
 
   const [order, setOrder] = useState(defaultOrder);
@@ -37,14 +37,6 @@ export function AddSpouseModal({
   const [birthDate, setBirthDate] = useState("");
   const [deathDate, setDeathDate] = useState("");
   const [bio, setBio] = useState("");
-
-  function handleOrderChange(newOrder: number) {
-    setOrder(newOrder);
-  }
-
-  function handleGenderChange(newGender: "male" | "female" | "other") {
-    setGender(newGender);
-  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,6 +56,8 @@ export function AddSpouseModal({
     });
   }
 
+  const personFullName = `${person.firstName} ${person.lastName}`.trim();
+
   return (
     <div
       className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4"
@@ -72,32 +66,34 @@ export function AddSpouseModal({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="bg-slate-900 border border-slate-700 rounded-xl p-6 w-full max-w-md flex flex-col gap-4 text-slate-100 shadow-xl"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-6 w-full max-w-md flex flex-col gap-4 text-slate-900 dark:text-slate-100 shadow-xl"
       >
         <div>
-          <h2 className="text-base font-semibold text-slate-100">
-            Thêm Phối ngẫu (Vợ / Chồng)
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            {t("tree:addSpouseModalTitle")}
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Cho {person.firstName} {person.lastName}
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            {t("tree:forPerson", { name: personFullName })}
           </p>
         </div>
 
         {/* Existing Spouses summary */}
         {existingMarriages.length > 0 && (
-          <div className="p-2.5 rounded-lg bg-slate-800/60 border border-slate-700 text-xs">
-            <span className="text-slate-400 block mb-1">Các phối ngẫu đã có ({existingMarriages.length}):</span>
+          <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
+            <span className="text-slate-500 dark:text-slate-400 block mb-1">
+              {t("tree:existingSpousesCount", { count: existingMarriages.length })}
+            </span>
             <div className="flex flex-wrap gap-1.5">
               {existingMarriages.map((m) => {
                 const spId = m.spouseIds.find((id) => id !== person.id);
                 const sp = people.find((p) => p.id === spId);
+                const spName = sp ? `${sp.firstName} ${sp.lastName}`.trim() : t("tree:unknownName");
                 return (
                   <span
                     key={m.id}
-                    className="px-2 py-0.5 rounded bg-slate-700 text-slate-200 text-[11px]"
+                    className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px]"
                   >
-                    #{m.order} {sp ? `${sp.firstName} ${sp.lastName}` : "Chưa rõ"}{" "}
-                    {m.orderLabel ? `(${m.orderLabel})` : ""}
+                    #{m.order} {spName} {m.orderLabel ? `(${m.orderLabel})` : ""}
                   </span>
                 );
               })}
@@ -108,24 +104,28 @@ export function AddSpouseModal({
         {/* Marriage Order & Label */}
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs text-slate-400 block mb-1">Thứ tự phối ngẫu (Order)</label>
+            <label className="text-xs text-slate-500 dark:text-slate-400 block mb-1">
+              {t("tree:spouseOrderLabel")}
+            </label>
             <input
               type="number"
               min={1}
               value={order}
-              onChange={(e) => handleOrderChange(Number(e.target.value))}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+              onChange={(e) => setOrder(Number(e.target.value))}
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-200"
               required
             />
           </div>
           <div>
-            <label className="text-xs text-slate-400 block mb-1">Danh xưng / Vai vế</label>
+            <label className="text-xs text-slate-500 dark:text-slate-400 block mb-1">
+              {t("tree:spouseLabel")}
+            </label>
             <input
               type="text"
-              placeholder="VD: Bà Cả, Bà Hai..."
+              placeholder={t("tree:spouseLabelPlaceholder")}
               value={orderLabel}
               onChange={(e) => setOrderLabel(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-200"
             />
           </div>
         </div>
@@ -133,76 +133,82 @@ export function AddSpouseModal({
         {/* Spouse Personal Info */}
         <div className="grid grid-cols-2 gap-2">
           <input
-            placeholder="Họ (Last name)"
+            placeholder={t("tree:lastNamePlaceholder")}
             value={lastName}
             autoFocus
             onChange={(e) => setLastName(e.target.value)}
-            className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-200"
           />
           <input
-            placeholder="Tên (First name)"
+            placeholder={t("tree:firstNamePlaceholder")}
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
             required
-            className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-200"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[11px] text-slate-400 block mb-0.5">Giới tính</label>
+            <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-0.5">
+              {t("common:gender.label")}
+            </label>
             <select
               value={gender}
-              onChange={(e) => handleGenderChange(e.target.value as "male" | "female" | "other")}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+              onChange={(e) => setGender(e.target.value as "male" | "female" | "other")}
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-200"
             >
-              <option value="female">Nữ (Vợ)</option>
-              <option value="male">Nam (Chồng)</option>
-              <option value="other">Khác</option>
+              <option value="female">{t("common:gender.femaleSpouse")}</option>
+              <option value="male">{t("common:gender.maleSpouse")}</option>
+              <option value="other">{t("common:gender.other")}</option>
             </select>
           </div>
           <div>
-            <label className="text-[11px] text-slate-400 block mb-0.5">Ngày sinh</label>
+            <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-0.5">
+              {t("tree:birthDateLabel")}
+            </label>
             <input
               type="date"
               value={birthDate}
               onChange={(e) => setBirthDate(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-300"
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300"
             />
           </div>
         </div>
 
         <div>
-          <label className="text-[11px] text-slate-400 block mb-0.5">Ngày mất (nếu đã qua đời)</label>
+          <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-0.5">
+            {t("tree:deathDateIfDeceased")}
+          </label>
           <input
             type="date"
             value={deathDate}
             onChange={(e) => setDeathDate(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-300"
+            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300"
           />
         </div>
 
         <textarea
-          placeholder="Ghi chú / Tiểu sử (Bio)"
+          placeholder={t("tree:bioPlaceholder")}
           value={bio}
           onChange={(e) => setBio(e.target.value)}
           rows={2}
-          className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 resize-none"
+          className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-200 resize-none"
         />
 
         <div className="flex gap-2.5 mt-2">
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 px-4 py-2 rounded-lg border border-slate-700 text-slate-300 text-xs hover:bg-slate-800 cursor-pointer"
+            className="flex-1 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer font-medium transition"
           >
-            Hủy
+            {t("common:buttons.cancel")}
           </button>
           <button
             type="submit"
-            className="flex-1 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs cursor-pointer shadow"
+            className="flex-1 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs cursor-pointer shadow transition"
           >
-            Thêm phối ngẫu
+            {t("tree:addSpouseSubmit")}
           </button>
         </div>
       </form>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslation } from "@/src/i18n";
 
 export interface PersonNodeActionsProps {
   personId: string;
@@ -19,6 +20,8 @@ export function PersonNodeActions({
   onAddSpouse,
   onAddChildToPerson,
 }: PersonNodeActionsProps) {
+  const { t } = useTranslation("tree");
+
   const handleAction = (callback: () => void) => {
     if (!isEditor) {
       onRequireAuth();
@@ -33,7 +36,7 @@ export function PersonNodeActions({
       <EdgeActionButton
         position="top"
         colorClass="bg-sky-500 hover:bg-sky-400 text-white shadow-sky-950/80"
-        tooltip="Thêm Cha / Mẹ (Tiền nhân)"
+        tooltip={t("tree:addParentTooltip")}
         onClick={(e) => {
           e.stopPropagation();
           handleAction(() => onAddParent(personId));
@@ -44,7 +47,7 @@ export function PersonNodeActions({
       <EdgeActionButton
         position="bottom"
         colorClass="bg-emerald-500 hover:bg-emerald-400 text-white shadow-emerald-950/80"
-        tooltip="Thêm Con (Hậu duệ)"
+        tooltip={t("tree:addChildTooltip")}
         onClick={(e) => {
           e.stopPropagation();
           handleAction(() => onAddChildToPerson(personId));
@@ -55,7 +58,7 @@ export function PersonNodeActions({
       <EdgeActionButton
         position="left"
         colorClass="bg-rose-500 hover:bg-rose-400 text-white shadow-rose-950/80"
-        tooltip="Thêm Vợ / Chồng (bên trái)"
+        tooltip={t("tree:addSpouseLeftTooltip")}
         onClick={(e) => {
           e.stopPropagation();
           handleAction(() => onAddSpouse(personId, "left"));
@@ -66,7 +69,7 @@ export function PersonNodeActions({
       <EdgeActionButton
         position="right"
         colorClass="bg-rose-500 hover:bg-rose-400 text-white shadow-rose-950/80"
-        tooltip="Thêm Vợ / Chồng (bên phải)"
+        tooltip={t("tree:addSpouseRightTooltip")}
         onClick={(e) => {
           e.stopPropagation();
           handleAction(() => onAddSpouse(personId, "right"));
@@ -116,7 +119,7 @@ function EdgeActionButton({
         type="button"
         onClick={onClick}
         title={tooltip}
-        className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-sm cursor-pointer shadow-xl border-2 border-slate-900 transition-all hover:scale-125 active:scale-95 ${colorClass}`}
+        className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-sm cursor-pointer shadow-xl border-2 border-white dark:border-slate-900 transition-all hover:scale-125 active:scale-95 ${colorClass}`}
       >
         +
       </button>
@@ -124,7 +127,7 @@ function EdgeActionButton({
       {/* Floating tooltip badge */}
       {btnHovered && (
         <div
-          className={`absolute pointer-events-none whitespace-nowrap px-2 py-1 rounded-md bg-slate-950 text-slate-100 text-[11px] font-medium border border-slate-700 shadow-2xl z-50 ${tooltipStyles[position]}`}
+          className={`absolute pointer-events-none whitespace-nowrap px-2 py-1 rounded-md bg-slate-900 text-slate-100 text-[11px] font-medium border border-slate-700 shadow-2xl z-50 ${tooltipStyles[position]}`}
         >
           {tooltip}
         </div>

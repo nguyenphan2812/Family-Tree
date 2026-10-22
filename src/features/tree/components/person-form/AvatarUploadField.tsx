@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import NextImage from "next/image";
+import { useTranslation } from "@/src/i18n";
 
 interface AvatarUploadFieldProps {
   photoURL: string;
@@ -9,10 +10,6 @@ interface AvatarUploadFieldProps {
   gender: "male" | "female" | "other";
 }
 
-/**
- * Compresses an image in the browser using HTML5 Canvas to a lightweight WebP/JPEG base64.
- * Keeps output under 15KB so it stores directly in Firestore for 100% free with no storage fees.
- */
 function compressImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -58,6 +55,7 @@ export function AvatarUploadField({
   onPhotoChange,
   gender,
 }: AvatarUploadFieldProps) {
+  const { t } = useTranslation("tree");
   const [isCompressing, setIsCompressing] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -71,7 +69,7 @@ export function AvatarUploadField({
       onPhotoChange(dataUrl);
     } catch (err) {
       console.error("Failed to compress image:", err);
-      alert("Không thể đọc tệp ảnh. Vui lòng chọn ảnh khác.");
+      alert(t("tree:avatarUploadFailed"));
     } finally {
       setIsCompressing(false);
     }
@@ -79,8 +77,8 @@ export function AvatarUploadField({
 
   return (
     <>
-      <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-        <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-slate-700 shrink-0 bg-slate-900 flex items-center justify-center shadow-inner">
+      <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+        <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-slate-300 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-900 flex items-center justify-center shadow-inner">
           {photoURL ? (
             <NextImage
               src={photoURL}
@@ -97,7 +95,7 @@ export function AvatarUploadField({
           )}
           {isCompressing && (
             <div className="absolute inset-0 bg-black/70 flex items-center justify-center text-[10px] text-white font-medium">
-              Đang xử lý...
+              {t("tree:avatarCompressing")}
             </div>
           )}
         </div>
@@ -111,15 +109,15 @@ export function AvatarUploadField({
               className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium cursor-pointer transition shadow flex items-center gap-1.5 disabled:opacity-50"
             >
               <span>📷</span>
-              <span>{photoURL ? "Đổi ảnh" : "Tải ảnh từ máy"}</span>
+              <span>{photoURL ? t("tree:avatarChangePhoto") : t("tree:avatarUploadFromDevice")}</span>
             </button>
             {photoURL && (
               <button
                 type="button"
                 onClick={() => onPhotoChange("")}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-rose-300 text-xs cursor-pointer transition"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-rose-600 dark:text-rose-300 text-xs cursor-pointer transition"
               >
-                Xóa ảnh
+                {t("tree:avatarRemovePhoto")}
               </button>
             )}
           </div>
@@ -131,26 +129,25 @@ export function AvatarUploadField({
             className="hidden"
           />
           <div className="flex items-center justify-between text-[10px] text-slate-500">
-            <span>Tự nén ảnh nhẹ, miễn phí 100%</span>
+            <span>{t("tree:avatarCompressFreeHint")}</span>
             <button
               type="button"
               onClick={() => setShowUrlInput(!showUrlInput)}
-              className="text-sky-400 hover:underline cursor-pointer"
+              className="text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
             >
-              {showUrlInput ? "Ẩn URL" : "Hoặc nhập link ảnh"}
+              {showUrlInput ? t("tree:avatarHideUrl") : t("tree:avatarEnterUrl")}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Optional URL input if user wants to paste external link */}
       {showUrlInput && (
         <div className="animate-in fade-in duration-150">
           <input
-            placeholder="Dán link ảnh online (https://...)"
+            placeholder={t("tree:avatarUrlPlaceholder")}
             value={photoURL}
             onChange={(e) => onPhotoChange(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition"
+            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:border-sky-500 transition"
           />
         </div>
       )}

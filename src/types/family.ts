@@ -1,6 +1,15 @@
+export type FamilyRole = "editor" | "viewer" | null;
+
 export interface Family {
+  id: string;
   name: string;
+  description?: string;
   editorEmails: string[];
+  viewerEmails: string[];
+  memberEmails: string[];
+  createdBy?: string;
+  createdAt?: number;
+  updatedAt?: number;
 }
 
 export interface Person {

@@ -1,43 +1,71 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "../../../lib/firebase";
+import { onSnapshot } from "firebase/firestore";
+import { familyDoc } from "../../../lib/queries";
 import { useAuth } from "./useAuth";
+import { Family, FamilyRole } from "../../../types/family";
 
-export function useIsEditor() {
+export function useIsEditor(familyId?: string) {
   const { user, loading: authLoading } = useAuth();
-  const [isEditor, setIsEditor] = useState(false);
+  const [family, setFamily] = useState<Family | null>(null);
+  const [role, setRole] = useState<FamilyRole>(null);
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    async function checkEditor() {
-      const familyId = process.env.NEXT_PUBLIC_FAMILY_ID;
-      if (!user || !familyId) {
-        setIsEditor(false);
-        setChecking(false);
-        return;
-      }
+    if (authLoading || !user) return;
 
-      try {
-        const familyRef = doc(db, "families", familyId);
-        const familySnap = await getDoc(familyRef);
-        const editorEmails: string[] = familySnap.data()?.editorEmails ?? [];
+    const unsubscribe = onSnapshot(
+      familyDoc(familyId),
+      (snap) => {
+        if (!snap.exists()) {
+          setFamily(null);
+          setRole(null);
+          setChecking(false);
+          return;
+        }
+
+        const data = snap.data();
+        setFamily(data);
+
         const userEmail = (user.email ?? "").toLowerCase().trim();
+        const editorEmails = (data.editorEmails ?? []).map((e) => e.toLowerCase().trim());
+        const viewerEmails = (data.viewerEmails ?? []).map((e) => e.toLowerCase().trim());
 
-        setIsEditor(editorEmails.some((e) => e.toLowerCase().trim() === userEmail));
-      } catch (err) {
-        console.error("Failed to verify editor status:", err);
-        setIsEditor(false);
-      } finally {
+        if (editorEmails.includes(userEmail)) {
+          setRole("editor");
+        } else if (viewerEmails.includes(userEmail)) {
+          setRole("viewer");
+        } else {
+          setRole(null);
+        }
+        setChecking(false);
+      },
+      (err) => {
+        console.error("Failed to load family access status:", err);
+        setFamily(null);
+        setRole(null);
         setChecking(false);
       }
-    }
+    );
 
-    if (!authLoading) {
-      checkEditor();
-    }
-  }, [user, authLoading]);
+    return () => unsubscribe();
+  }, [user, authLoading, familyId]);
 
-  return { isEditor, loading: authLoading || checking, user };
+  const activeFamily = user ? family : null;
+  const activeRole = user ? role : null;
+  const isEditor = activeRole === "editor";
+  const isViewer = activeRole === "viewer";
+  const hasAccess = isEditor || isViewer;
+  const loading = authLoading || (Boolean(user) && checking);
+
+  return {
+    isEditor,
+    isViewer,
+    hasAccess,
+    role: activeRole,
+    family: activeFamily,
+    loading,
+    user,
+  };
 }

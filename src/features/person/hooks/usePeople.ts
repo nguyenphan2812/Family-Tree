@@ -5,14 +5,14 @@ import { onSnapshot } from "firebase/firestore";
 import { peopleCollection } from "../../../lib/queries";
 import { Person } from "../../../types/family";
 
-export function usePeople() {
+export function usePeople(familyId?: string) {
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     const unsubscribe = onSnapshot(
-      peopleCollection(),
+      peopleCollection(familyId),
       (snapshot) => {
         setPeople(snapshot.docs.map((doc) => doc.data()));
         setLoading(false);
@@ -25,7 +25,7 @@ export function usePeople() {
       }
     );
     return () => unsubscribe();
-  }, []);
+  }, [familyId]);
 
   return { people, loading, error };
 }

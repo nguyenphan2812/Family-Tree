@@ -5,10 +5,11 @@ import { Node } from "@xyflow/react";
 import { Person, Marriage } from "@/src/types/family";
 import { PersonFormData } from "../components/PersonFormModal";
 import { CreateMarriageParams } from "@/src/features/marriage/hooks/useMarriageMutations";
-import { resetTreeData } from "../utils/resetTreeData";
 import { selectModalEntities } from "./treeModalSelectors";
+import { useTreeModalActions } from "./treeModalActions";
 
 export interface UseTreeModalsProps {
+  familyId?: string;
   people: Person[];
   marriages: Marriage[];
   graphNodes: Node[];
@@ -27,6 +28,7 @@ export interface UseTreeModalsProps {
 }
 
 export function useTreeModals({
+  familyId,
   people,
   marriages,
   graphNodes,
@@ -43,7 +45,7 @@ export function useTreeModals({
   updateMarriage,
   onResetComplete,
 }: UseTreeModalsProps) {
-  // Modal states
+  // Modal active IDs and states
   const [editingPersonId, setEditingPersonId] = useState<string | null>(null);
   const [viewingPersonId, setViewingPersonId] = useState<string | null>(null);
   const [addingParentForChildId, setAddingParentForChildId] = useState<string | null>(null);
@@ -61,74 +63,11 @@ export function useTreeModals({
     setAddingParentForChildId(childPersonId);
   }, []);
 
-  const handleSaveParent = useCallback(
-    async (data: {
-      fatherData?: PersonFormData;
-      motherData?: PersonFormData;
-      existingMarriageId?: string;
-    }) => {
-      if (!addingParentForChildId) return;
-
-      let fatherId: string | undefined = undefined;
-      let motherId: string | undefined = undefined;
-
-      if (data.fatherData) {
-        fatherId = await addPerson({ ...data.fatherData });
-      }
-      if (data.motherData) {
-        motherId = await addPerson({ ...data.motherData });
-      }
-
-      if (data.existingMarriageId) {
-        const missingSpouseId = fatherId || motherId;
-        if (missingSpouseId) {
-          await addSpouseToMarriage(data.existingMarriageId, missingSpouseId);
-        }
-      } else {
-        const spouseIds = [fatherId, motherId].filter(Boolean) as string[];
-        await createMarriage({
-          spouseIds,
-          order: 1,
-          childrenIds: [addingParentForChildId],
-          isPlaceholder: false,
-        });
-      }
-
-      setAddingParentForChildId(null);
-    },
-    [addingParentForChildId, addPerson, addSpouseToMarriage, createMarriage]
-  );
-
-  // 2. Sideways Expansion: Thêm Phối ngẫu (Vợ / Chồng)
+  // 2. Sideways Expansion: Thêm Phối ngẫu
   const handleOpenAddSpouse = useCallback((personId: string, direction: "left" | "right" = "right") => {
     setAddingSpouseForPersonId(personId);
     setAddingSpouseDirection(direction);
   }, []);
-
-  const handleSaveSpouse = useCallback(
-    async (data: {
-      spouseData: PersonFormData;
-      order: number;
-      orderLabel: string;
-    }) => {
-      if (!addingSpouseForPersonId) return;
-
-      const newSpouseId = await addPerson({
-        ...data.spouseData,
-        spouseLabel: data.orderLabel || undefined,
-      });
-
-      await createMarriage({
-        spouseIds: [addingSpouseForPersonId, newSpouseId],
-        order: data.order,
-        orderLabel: data.orderLabel || undefined,
-        direction: addingSpouseDirection,
-      });
-
-      setAddingSpouseForPersonId(null);
-    },
-    [addingSpouseForPersonId, addingSpouseDirection, addPerson, createMarriage]
-  );
 
   // 3. Downward Expansion: Thêm Con
   const handleOpenAddChildToMarriage = useCallback((marriageId: string) => {
@@ -158,96 +97,65 @@ export function useTreeModals({
     [marriages, createMarriage]
   );
 
-  const handleSaveChild = useCallback(
-    async (data: PersonFormData) => {
-      if (!addingChildTargetMarriageId) return;
-
-      const targetMarriage = marriages.find((m) => m.id === addingChildTargetMarriageId);
-      const childCount = targetMarriage?.childrenIds.length ?? 0;
-      const birthOrder = data.birthOrder ?? childCount + 1;
-
-      const newChildId = await addPerson({
-        ...data,
-        birthOrder,
-      });
-
-      await addChildToMarriage(addingChildTargetMarriageId, newChildId);
-      setAddingChildTargetMarriageId(null);
-    },
-    [addingChildTargetMarriageId, marriages, addPerson, addChildToMarriage]
-  );
-
+  // Computed modal entities
   const entities = useMemo(
-    () => selectModalEntities({
-      people, marriages, graphNodes, personGenerations,
-      editingPersonId, viewingPersonId, addingParentForChildId,
-      addingSpouseForPersonId, selectingSpouseForChildParentId, addingChildTargetMarriageId,
-    }),
+    () =>
+      selectModalEntities({
+        people,
+        marriages,
+        graphNodes,
+        personGenerations,
+        editingPersonId,
+        viewingPersonId,
+        addingParentForChildId,
+        addingSpouseForPersonId,
+        selectingSpouseForChildParentId,
+        addingChildTargetMarriageId,
+      }),
     [
-      people, marriages, graphNodes, personGenerations,
-      editingPersonId, viewingPersonId, addingParentForChildId,
-      addingSpouseForPersonId, selectingSpouseForChildParentId, addingChildTargetMarriageId,
+      people,
+      marriages,
+      graphNodes,
+      personGenerations,
+      editingPersonId,
+      viewingPersonId,
+      addingParentForChildId,
+      addingSpouseForPersonId,
+      selectingSpouseForChildParentId,
+      addingChildTargetMarriageId,
     ]
   );
 
-  const handleEditSave = useCallback(
-    async (data: PersonFormData) => {
-      if (!editingPersonId) return;
-      if (editingPersonId.startsWith("placeholder-spouse-")) {
-        const marriageId = editingPersonId.replace("placeholder-spouse-", "");
-        const newPersonId = await addPerson({
-          ...data,
-          spouseLabel: data.spouseLabel || entities.editingPerson?.spouseLabel,
-        });
-        await addSpouseToMarriage(marriageId, newPersonId);
-      } else {
-        await updatePerson(editingPersonId, data);
-      }
-      setEditingPersonId(null);
-    },
-    [editingPersonId, entities.editingPerson, addPerson, addSpouseToMarriage, updatePerson]
-  );
-
-  const handleEditDelete = useCallback(async () => {
-    if (!editingPersonId) return;
-    if (editingPersonId.startsWith("placeholder-spouse-")) {
-      const marriageId = editingPersonId.replace("placeholder-spouse-", "");
-      const target = marriages.find((m) => m.id === marriageId);
-      if (target && target.childrenIds.length > 0 && updateMarriage) {
-        await updateMarriage(marriageId, { isPlaceholder: false });
-      } else {
-        await deleteMarriage(marriageId, marriages);
-      }
-    } else {
-      await removePersonFromAllMarriages(editingPersonId, marriages);
-      await deletePerson(editingPersonId);
-    }
-    setEditingPersonId(null);
-  }, [editingPersonId, marriages, updateMarriage, deleteMarriage, removePersonFromAllMarriages, deletePerson]);
-
-  // Root Tree Add
-  const handleAddTree = useCallback(
-    async (data: PersonFormData) => {
-      await addPerson({ ...data });
-      setIsAddingRootTree(false);
-    },
-    [addPerson]
-  );
-
-  // Reset / Clear all data
-  const handleResetAllData = useCallback(async () => {
-    if (!isEditor) return;
-    setIsResetting(true);
-    try {
-      await resetTreeData(people, marriages);
-      setShowConfirmReset(false);
-      onResetComplete?.();
-    } catch (err) {
-      console.error("Failed to reset tree data:", err);
-    } finally {
-      setIsResetting(false);
-    }
-  }, [isEditor, people, marriages, onResetComplete]);
+  // Mutation action handlers with custom toast feedback
+  const actions = useTreeModalActions({
+    familyId,
+    isEditor,
+    people,
+    marriages,
+    addingParentForChildId,
+    addingSpouseForPersonId,
+    addingSpouseDirection,
+    addingChildTargetMarriageId,
+    editingPersonId,
+    editingPersonSpouseLabel: entities.editingPerson?.spouseLabel,
+    setAddingParentForChildId,
+    setAddingSpouseForPersonId,
+    setAddingChildTargetMarriageId,
+    setEditingPersonId,
+    setIsAddingRootTree,
+    setShowConfirmReset,
+    setIsResetting,
+    addPerson,
+    updatePerson,
+    deletePerson,
+    createMarriage,
+    addChildToMarriage,
+    addSpouseToMarriage,
+    removePersonFromAllMarriages,
+    deleteMarriage,
+    updateMarriage,
+    onResetComplete,
+  });
 
   return {
     editingPersonId,
@@ -271,16 +179,10 @@ export function useTreeModals({
     setShowManageEditors,
     isResetting,
     handleOpenAddParent,
-    handleSaveParent,
     handleOpenAddSpouse,
-    handleSaveSpouse,
     handleOpenAddChildToMarriage,
     handleOpenAddChildToPerson,
-    handleSaveChild,
-    handleEditSave,
-    handleEditDelete,
-    handleAddTree,
-    handleResetAllData,
+    ...actions,
     ...entities,
   };
 }

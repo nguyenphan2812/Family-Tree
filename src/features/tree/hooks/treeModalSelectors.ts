@@ -58,7 +58,7 @@ export function selectModalEntities({
       .map((id) => people.find((p) => p.id === id))
       .filter((p): p is Person => Boolean(p));
     if (parentPersons.length > 0) {
-      childTargetParentsSummary = `Con của: ${parentPersons.map((p) => `${p.firstName} ${p.lastName}`).join(" & ")}`;
+      childTargetParentsSummary = parentPersons.map((p) => `${p.firstName} ${p.lastName}`).join(" & ");
     }
   }
 

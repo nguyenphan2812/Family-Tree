@@ -1,5 +1,5 @@
-import { TreeCanvas } from "@/src/features/tree/components/TreeCanvas";
+import { FamilyDashboard } from "@/src/features/family/components/FamilyDashboard";
 
 export default function HomePage() {
-  return <TreeCanvas />;
+  return <FamilyDashboard />;
 }

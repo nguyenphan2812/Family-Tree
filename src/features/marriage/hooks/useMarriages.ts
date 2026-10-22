@@ -5,14 +5,14 @@ import { onSnapshot } from "firebase/firestore";
 import { marriagesCollection } from "../../../lib/queries";
 import { Marriage } from "../../../types/family";
 
-export function useMarriages() {
+export function useMarriages(familyId?: string) {
   const [marriages, setMarriages] = useState<Marriage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     const unsubscribe = onSnapshot(
-      marriagesCollection(),
+      marriagesCollection(familyId),
       (snapshot) => {
         setMarriages(snapshot.docs.map((doc) => doc.data()));
         setLoading(false);
@@ -25,7 +25,7 @@ export function useMarriages() {
       }
     );
     return () => unsubscribe();
-  }, []);
+  }, [familyId]);
 
   return { marriages, loading, error };
 }

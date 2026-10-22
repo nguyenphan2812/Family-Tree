@@ -8,14 +8,24 @@ import { AddSpouseModal } from "./AddSpouseModal";
 import { SelectSpouseForChildModal } from "./SelectSpouseForChildModal";
 import { ManageEditorsModal } from "@/src/features/auth/components/ManageEditorsModal";
 import { UseTreeModalsResult } from "../hooks/useTreeModals";
+import { useTranslation } from "@/src/i18n";
 
 export interface TreeModalsProps {
+  familyId?: string;
+  isEditor?: boolean;
   people: Person[];
   marriages: Marriage[];
   modals: UseTreeModalsResult;
 }
 
-export function TreeModals({ people, marriages, modals }: TreeModalsProps) {
+export function TreeModals({
+  familyId,
+  isEditor = false,
+  people,
+  marriages,
+  modals,
+}: TreeModalsProps) {
+  const { t } = useTranslation(["tree", "common"]);
   const {
     editingPerson,
     viewingPerson,
@@ -64,15 +74,19 @@ export function TreeModals({ people, marriages, modals }: TreeModalsProps) {
         <PersonFormModal
           title={
             editingPerson.isPlaceholder
-              ? "Thêm thông tin Phối ngẫu"
-              : "Chỉnh sửa thông tin thành viên"
+              ? t("tree:addSpousePlaceholderTitle")
+              : t("tree:editPersonModalTitle")
           }
           subtitle={
             editingPerson.isPlaceholder
-              ? (editingPerson.spouseLabel || "Cập nhật thông tin phối ngẫu (khuyết danh)")
-              : `${editingPerson.firstName} ${editingPerson.lastName}`
+              ? (editingPerson.spouseLabel || t("tree:updatePlaceholderSubtitle"))
+              : `${editingPerson.firstName} ${editingPerson.lastName}`.trim()
           }
-          submitLabel={editingPerson.isPlaceholder ? "Thêm phối ngẫu" : "Lưu thay đổi"}
+          submitLabel={
+            editingPerson.isPlaceholder
+              ? t("tree:addSpouseSubmit")
+              : t("tree:saveChangesSubmit")
+          }
           initialData={{
             firstName: editingPerson.isPlaceholder ? "" : editingPerson.firstName,
             lastName: editingPerson.isPlaceholder ? "" : editingPerson.lastName,
@@ -89,12 +103,12 @@ export function TreeModals({ people, marriages, modals }: TreeModalsProps) {
           onDelete={handleEditDelete}
           deleteLabel={
             editingPerson.isPlaceholder
-              ? "🗑️ Xóa phối ngẫu khuyết danh khỏi cây"
-              : "🗑️ Xóa người này khỏi cây gia phả"
+              ? t("tree:deletePlaceholderSpouseBtn")
+              : t("tree:deletePersonBtn")
           }
           deleteConfirmMessage={
             editingPerson.isPlaceholder
-              ? "⚠️ Bạn có chắc muốn xóa phối ngẫu (khuyết danh) này? Liên kết hôn nhân này sẽ bị xóa khỏi cây gia phả."
+              ? t("tree:deletePlaceholderConfirmMsg")
               : undefined
           }
         />
@@ -148,9 +162,9 @@ export function TreeModals({ people, marriages, modals }: TreeModalsProps) {
       {/* Modal: Downward Expansion (Add Child to specific marriage) */}
       {addingChildTargetMarriageId && (
         <PersonFormModal
-          title="Thêm Con (Hậu duệ)"
-          subtitle={childTargetParentsSummary || "Thêm con vào gia đình"}
-          submitLabel="Thêm con"
+          title={t("tree:addChildModalTitle")}
+          subtitle={childTargetParentsSummary || t("tree:addChildDefaultSubtitle")}
+          submitLabel={t("tree:addChildSubmit")}
           initialData={{
             firstName: "",
             lastName: "",
@@ -165,45 +179,51 @@ export function TreeModals({ people, marriages, modals }: TreeModalsProps) {
         />
       )}
 
-      {/* Modal: Manage Editors */}
+      {/* Modal: Manage Members */}
       {showManageEditors && (
-        <ManageEditorsModal onClose={() => setShowManageEditors(false)} />
+        <ManageEditorsModal
+          familyId={familyId}
+          isEditor={isEditor}
+          onClose={() => setShowManageEditors(false)}
+        />
       )}
 
       {/* Modal: Confirm Reset All Data */}
       {showConfirmReset && (
         <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150"
           onClick={() => setShowConfirmReset(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-slate-900 border border-red-800/80 rounded-xl p-6 w-full max-w-sm flex flex-col gap-4 text-slate-100 shadow-2xl"
+            className="bg-white dark:bg-slate-900 border border-red-300 dark:border-red-800/80 rounded-xl p-6 w-full max-w-sm flex flex-col gap-4 text-slate-900 dark:text-slate-100 shadow-2xl"
           >
-            <div className="flex items-center gap-2.5 text-red-400">
+            <div className="flex items-center gap-2.5 text-red-600 dark:text-red-400">
               <span className="text-xl">⚠️</span>
-              <h3 className="font-semibold text-base">Xóa toàn bộ dữ liệu cây?</h3>
+              <h3 className="font-semibold text-base">{t("tree:resetConfirmTitle")}</h3>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Hành động này sẽ xóa vĩnh viễn <strong className="text-white">{people.length} người</strong> và{" "}
-              <strong className="text-white">{marriages.length} cuộc hôn nhân</strong> hiện tại trong cơ sở dữ liệu để bạn có thể test lại từ đầu.
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              {t("tree:resetConfirmMsg", {
+                peopleCount: people.length,
+                marriagesCount: marriages.length,
+              })}
             </p>
             <div className="flex gap-2.5 mt-2">
               <button
                 type="button"
                 disabled={isResetting}
                 onClick={() => setShowConfirmReset(false)}
-                className="flex-1 px-3 py-2 rounded-lg border border-slate-700 text-slate-300 text-xs hover:bg-slate-800 cursor-pointer disabled:opacity-50"
+                className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50 transition"
               >
-                Hủy
+                {t("common:buttons.cancel")}
               </button>
               <button
                 type="button"
                 disabled={isResetting}
                 onClick={handleResetAllData}
-                className="flex-1 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-medium text-xs cursor-pointer shadow disabled:opacity-50 flex items-center justify-center gap-1"
+                className="flex-1 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-medium text-xs cursor-pointer shadow disabled:opacity-50 flex items-center justify-center gap-1 transition"
               >
-                {isResetting ? "Đang xóa..." : "Xác nhận xóa"}
+                {isResetting ? t("tree:resetting") : t("common:buttons.confirmDelete")}
               </button>
             </div>
           </div>

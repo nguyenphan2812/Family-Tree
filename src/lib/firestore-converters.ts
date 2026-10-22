@@ -1,5 +1,5 @@
 import { FirestoreDataConverter, QueryDocumentSnapshot } from "firebase/firestore";
-import { Marriage, Person } from "../types/family";
+import { Family, Marriage, Person } from "../types/family";
 
 function removeUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
   const result: Partial<T> = {};
@@ -79,6 +79,49 @@ export const marriageConverter: FirestoreDataConverter<Marriage> = {
       childrenIds: data.childrenIds ?? [],
       isPlaceholder: data.isPlaceholder ?? false,
       direction: data.direction,
+    };
+  },
+};
+
+export const familyConverter: FirestoreDataConverter<Family> = {
+  toFirestore(family: Family) {
+    const editorEmails = (family.editorEmails ?? []).map((e) => e.toLowerCase().trim());
+    const viewerEmails = (family.viewerEmails ?? []).map((e) => e.toLowerCase().trim());
+    const memberEmails = Array.from(new Set([...editorEmails, ...viewerEmails]));
+
+    return removeUndefined({
+      name: family.name,
+      description: family.description,
+      editorEmails,
+      viewerEmails,
+      memberEmails,
+      createdBy: family.createdBy,
+      createdAt: family.createdAt,
+      updatedAt: family.updatedAt,
+    });
+  },
+  fromFirestore(snapshot: QueryDocumentSnapshot): Family {
+    const data = snapshot.data();
+    const editorEmails = (data.editorEmails ?? []).map((e: string) => e.toLowerCase().trim());
+    const viewerEmails = (data.viewerEmails ?? []).map((e: string) => e.toLowerCase().trim());
+    const memberEmails = Array.from(
+      new Set([
+        ...(data.memberEmails ?? []).map((e: string) => e.toLowerCase().trim()),
+        ...editorEmails,
+        ...viewerEmails,
+      ])
+    );
+
+    return {
+      id: snapshot.id,
+      name: data.name || (snapshot.id === "phan-family" ? "Gia phả họ Phan" : "Cây Gia Phả"),
+      description: data.description || "",
+      editorEmails,
+      viewerEmails,
+      memberEmails,
+      createdBy: data.createdBy,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
     };
   },
 };

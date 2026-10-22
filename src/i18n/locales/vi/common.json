@@ -1,0 +1,44 @@
+{
+  "buttons": {
+    "cancel": "Hủy",
+    "save": "Lưu thay đổi",
+    "create": "Tạo mới",
+    "edit": "Chỉnh sửa",
+    "delete": "Xóa",
+    "close": "Đóng",
+    "back": "Quay lại",
+    "loading": "Đang xử lý...",
+    "confirm": "Xác nhận",
+    "confirmDelete": "Xác nhận xóa",
+    "select": "Lựa chọn"
+  },
+  "gender": {
+    "label": "Giới tính",
+    "male": "Nam",
+    "female": "Nữ",
+    "other": "Khác",
+    "maleSpouse": "Nam (Chồng)",
+    "femaleSpouse": "Nữ (Vợ)"
+  },
+  "roles": {
+    "editor": "Chỉnh sửa",
+    "viewer": "Chỉ xem",
+    "guest": "Khách",
+    "member": "Thành viên"
+  },
+  "theme": {
+    "light": "Sáng",
+    "dark": "Tối",
+    "system": "Hệ thống",
+    "toggle": "Đổi giao diện"
+  },
+  "language": {
+    "vi": "Tiếng Việt",
+    "en": "English",
+    "toggle": "Đổi ngôn ngữ"
+  },
+  "errors": {
+    "generic": "Đã xảy ra sự cố.",
+    "permissionDenied": "Bạn không có quyền thực hiện thao tác này."
+  }
+}

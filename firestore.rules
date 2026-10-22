@@ -1,35 +1,69 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper function to check if the current user is an authorized editor
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
     function isEditor(familyId) {
+      let fam = get(/databases/$(database)/documents/families/$(familyId)).data;
       return request.auth != null &&
         request.auth.token.email != null &&
+        "editorEmails" in fam &&
         (
-          request.auth.token.email in get(/databases/$(database)/documents/families/$(familyId)).data.editorEmails ||
-          request.auth.token.email.lower() in get(/databases/$(database)/documents/families/$(familyId)).data.editorEmails
+          userEmail() in fam.editorEmails ||
+          request.auth.token.email in fam.editorEmails
         );
     }
 
+    function isViewer(familyId) {
+      let fam = get(/databases/$(database)/documents/families/$(familyId)).data;
+      return request.auth != null &&
+        request.auth.token.email != null &&
+        (
+          ("viewerEmails" in fam && (userEmail() in fam.viewerEmails || request.auth.token.email in fam.viewerEmails))
+        );
+    }
+
+    function isMember(familyId) {
+      return isEditor(familyId) || isViewer(familyId);
+    }
+
     match /families/{familyId} {
-      // Public read access for the family tree
-      allow read: if true;
-      // Allow editors to update the family metadata or editor list
-      allow write: if request.auth != null &&
+      // Member read access
+      allow read: if request.auth != null &&
         request.auth.token.email != null &&
         (
           resource == null ||
+          userEmail() in resource.data.editorEmails ||
           request.auth.token.email in resource.data.editorEmails ||
-          request.auth.token.email.lower() in resource.data.editorEmails
+          ("viewerEmails" in resource.data && (userEmail() in resource.data.viewerEmails || request.auth.token.email in resource.data.viewerEmails)) ||
+          ("memberEmails" in resource.data && (userEmail() in resource.data.memberEmails || request.auth.token.email in resource.data.memberEmails))
+        );
+
+      // Create new family: creator must be in editorEmails
+      allow create: if request.auth != null &&
+        request.auth.token.email != null &&
+        (
+          userEmail() in request.resource.data.editorEmails ||
+          request.auth.token.email in request.resource.data.editorEmails
+        );
+
+      // Editors can update all fields; Viewers can only invite more Viewers
+      allow update: if request.auth != null &&
+        request.auth.token.email != null &&
+        (
+          isEditor(familyId) ||
+          (isViewer(familyId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewerEmails', 'memberEmails', 'updatedAt']))
         );
 
       match /people/{personId} {
-        allow read: if true;
+        allow read: if isMember(familyId);
         allow write: if isEditor(familyId);
       }
 
       match /marriages/{marriageId} {
-        allow read: if true;
+        allow read: if isMember(familyId);
         allow write: if isEditor(familyId);
       }
     }

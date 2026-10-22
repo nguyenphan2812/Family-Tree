@@ -16,7 +16,7 @@ export interface CreateMarriageParams {
   direction?: "left" | "right";
 }
 
-export function useMarriageMutations() {
+export function useMarriageMutations(familyId?: string) {
   async function createMarriage(params: CreateMarriageParams) {
     const {
       spouseIds,
@@ -29,7 +29,7 @@ export function useMarriageMutations() {
       direction = "right",
     } = params;
 
-    const marriageRef = doc(marriagesCollection());
+    const marriageRef = doc(marriagesCollection(familyId));
     const batch = writeBatch(db);
 
     batch.set(marriageRef, {
@@ -45,7 +45,7 @@ export function useMarriageMutations() {
     });
 
     for (const personId of spouseIds) {
-      batch.update(personDoc(personId), { marriageIds: arrayUnion(marriageRef.id) });
+      batch.update(personDoc(personId, familyId), { marriageIds: arrayUnion(marriageRef.id) });
     }
 
     await batch.commit();
@@ -54,24 +54,24 @@ export function useMarriageMutations() {
 
   async function addSpouseToMarriage(marriageId: string, spouseId: string) {
     const batch = writeBatch(db);
-    batch.update(marriageDoc(marriageId), {
+    batch.update(marriageDoc(marriageId, familyId), {
       spouseIds: arrayUnion(spouseId),
       isPlaceholder: false,
     });
-    batch.update(personDoc(spouseId), {
+    batch.update(personDoc(spouseId, familyId), {
       marriageIds: arrayUnion(marriageId),
     });
     await batch.commit();
   }
 
   async function addChildToMarriage(marriageId: string, childId: string) {
-    await updateDoc(marriageDoc(marriageId), {
+    await updateDoc(marriageDoc(marriageId, familyId), {
       childrenIds: arrayUnion(childId),
     });
   }
 
   async function updateMarriage(marriageId: string, data: Partial<Marriage>) {
-    await updateDoc(marriageDoc(marriageId), data);
+    await updateDoc(marriageDoc(marriageId, familyId), data);
   }
 
   // Removes a person from every marriage they're part of (as spouse or child),
@@ -94,14 +94,14 @@ export function useMarriageMutations() {
       // If no spouses remain, or if only 1 spouse remains and there are no children,
       // the marriage has no purpose and must be deleted.
       if (newSpouseIds.length === 0 || (newSpouseIds.length < 2 && newChildrenIds.length === 0)) {
-        batch.delete(marriageDoc(marriage.id));
+        batch.delete(marriageDoc(marriage.id, familyId));
         for (const sid of newSpouseIds) {
-          batch.update(personDoc(sid), {
+          batch.update(personDoc(sid, familyId), {
             marriageIds: arrayRemove(marriage.id),
           });
         }
       } else {
-        batch.update(marriageDoc(marriage.id), {
+        batch.update(marriageDoc(marriage.id, familyId), {
           spouseIds: newSpouseIds,
           childrenIds: newChildrenIds,
           isPlaceholder: false,
@@ -118,10 +118,10 @@ export function useMarriageMutations() {
   ) {
     const target = currentMarriages.find((m) => m.id === marriageId);
     const batch = writeBatch(db);
-    batch.delete(marriageDoc(marriageId));
+    batch.delete(marriageDoc(marriageId, familyId));
     if (target) {
       for (const sid of target.spouseIds) {
-        batch.update(personDoc(sid), {
+        batch.update(personDoc(sid, familyId), {
           marriageIds: arrayRemove(marriageId),
         });
       }

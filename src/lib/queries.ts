@@ -1,29 +1,36 @@
 import { collection, doc } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { personConverter, marriageConverter } from "../lib/firestore-converters";
+import { personConverter, marriageConverter, familyConverter } from "../lib/firestore-converters";
 
-function getFamilyId(): string {
-  const familyId = process.env.NEXT_PUBLIC_FAMILY_ID;
-  if (!familyId) {
-    throw new Error(
-      "NEXT_PUBLIC_FAMILY_ID is not defined in environment variables. Please check your .env.local file."
-    );
+export function getFamilyId(familyId?: string): string {
+  if (familyId) return familyId;
+  const envFamilyId = process.env.NEXT_PUBLIC_FAMILY_ID;
+  if (!envFamilyId) {
+    return "phan-family";
   }
-  return familyId;
+  return envFamilyId;
 }
 
-export function peopleCollection() {
-  return collection(db, "families", getFamilyId(), "people").withConverter(personConverter);
+export function familiesCollection() {
+  return collection(db, "families").withConverter(familyConverter);
 }
 
-export function marriagesCollection() {
-  return collection(db, "families", getFamilyId(), "marriages").withConverter(marriageConverter);
+export function familyDoc(familyId?: string) {
+  return doc(db, "families", getFamilyId(familyId)).withConverter(familyConverter);
 }
 
-export function personDoc(personId: string) {
-  return doc(db, "families", getFamilyId(), "people", personId).withConverter(personConverter);
+export function peopleCollection(familyId?: string) {
+  return collection(db, "families", getFamilyId(familyId), "people").withConverter(personConverter);
 }
 
-export function marriageDoc(marriageId: string) {
-  return doc(db, "families", getFamilyId(), "marriages", marriageId).withConverter(marriageConverter);
+export function marriagesCollection(familyId?: string) {
+  return collection(db, "families", getFamilyId(familyId), "marriages").withConverter(marriageConverter);
+}
+
+export function personDoc(personId: string, familyId?: string) {
+  return doc(db, "families", getFamilyId(familyId), "people", personId).withConverter(personConverter);
+}
+
+export function marriageDoc(marriageId: string, familyId?: string) {
+  return doc(db, "families", getFamilyId(familyId), "marriages", marriageId).withConverter(marriageConverter);
 }

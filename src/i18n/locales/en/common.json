@@ -1,0 +1,44 @@
+{
+  "buttons": {
+    "cancel": "Cancel",
+    "save": "Save Changes",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "close": "Close",
+    "back": "Back",
+    "loading": "Processing...",
+    "confirm": "Confirm",
+    "confirmDelete": "Confirm Delete",
+    "select": "Select"
+  },
+  "gender": {
+    "label": "Gender",
+    "male": "Male",
+    "female": "Female",
+    "other": "Other",
+    "maleSpouse": "Male (Husband)",
+    "femaleSpouse": "Female (Wife)"
+  },
+  "roles": {
+    "editor": "Editor",
+    "viewer": "Viewer",
+    "guest": "Guest",
+    "member": "Member"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "toggle": "Toggle Theme"
+  },
+  "language": {
+    "vi": "Tiếng Việt",
+    "en": "English",
+    "toggle": "Switch Language"
+  },
+  "errors": {
+    "generic": "Something went wrong.",
+    "permissionDenied": "You do not have permission to perform this action."
+  }
+}

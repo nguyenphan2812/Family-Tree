@@ -50,8 +50,8 @@ export function sanitizeMarriages(
         const placeholderId = `placeholder-spouse-${m.id}`;
         const placeholderPerson: Person = {
           id: placeholderId,
-          firstName: singleSpouse.gender === "female" ? "Chồng" : "Vợ",
-          lastName: "(Khuyết danh)",
+          firstName: "",
+          lastName: "",
           gender: singleSpouse.gender === "female" ? "male" : "female",
           spouseLabel: m.orderLabel || undefined,
           marriageIds: [m.id],
