@@ -6,11 +6,10 @@ export interface BuildMarriageEdgesParams {
   unionId: string;
   leftNodeId?: string | null;
   rightNodeId?: string | null;
+  sharedId?: string;
+  outerId?: string;
   marriageColor: string;
-  visibleSpouses: string[];
   visibleChildren: string[];
-  marriagesBySpouse: Map<string, Marriage[]>;
-  parentMarriageByChild: Map<string, Marriage>;
   personOrderMap: Map<string, number>;
   personById: Map<string, Person>;
   isCollapsed: boolean;
@@ -22,11 +21,10 @@ export function buildMarriageEdges({
   unionId,
   leftNodeId,
   rightNodeId,
+  sharedId,
+  outerId,
   marriageColor,
-  visibleSpouses,
   visibleChildren,
-  marriagesBySpouse,
-  parentMarriageByChild,
   personOrderMap,
   personById,
   isCollapsed,
@@ -60,28 +58,7 @@ export function buildMarriageEdges({
   }
 
   // Direct edge for multi-spouse marriages where sharedId is not immediately adjacent to union
-  if (visibleSpouses.length >= 2) {
-    const sidA = visibleSpouses[0];
-    const sidB = visibleSpouses[1];
-    const countA = (marriagesBySpouse.get(sidA) ?? []).length;
-    const countB = (marriagesBySpouse.get(sidB) ?? []).length;
-    const hasParentA = parentMarriageByChild.has(sidA);
-    const hasParentB = parentMarriageByChild.has(sidB);
-
-    let sharedId: string;
-    let outerId: string;
-
-    if (countA !== countB) {
-      sharedId = countA > countB ? sidA : sidB;
-      outerId = countA > countB ? sidB : sidA;
-    } else if (hasParentA !== hasParentB) {
-      sharedId = hasParentA ? sidA : sidB;
-      outerId = hasParentA ? sidB : sidA;
-    } else {
-      sharedId = sidA < sidB ? sidA : sidB;
-      outerId = sidA < sidB ? sidB : sidA;
-    }
-
+  if (sharedId && outerId) {
     const sharedIdx = personOrderMap.get(sharedId) ?? 0;
     const outerIdx = personOrderMap.get(outerId) ?? 0;
 

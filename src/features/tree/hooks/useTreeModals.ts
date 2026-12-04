@@ -137,7 +137,6 @@ export function useTreeModals({
     addingSpouseDirection,
     addingChildTargetMarriageId,
     editingPersonId,
-    editingPersonSpouseLabel: entities.editingPerson?.spouseLabel,
     setAddingParentForChildId,
     setAddingSpouseForPersonId,
     setAddingChildTargetMarriageId,

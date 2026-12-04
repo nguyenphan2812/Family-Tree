@@ -53,7 +53,6 @@ export function sanitizeMarriages(
           firstName: "",
           lastName: "",
           gender: singleSpouse.gender === "female" ? "male" : "female",
-          spouseLabel: m.orderLabel || undefined,
           marriageIds: [m.id],
           isPlaceholder: true,
         };

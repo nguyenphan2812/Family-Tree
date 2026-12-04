@@ -125,11 +125,6 @@ export function PersonDetailModal({ person, generation, people, marriages, onClo
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${genderBadgeClass}`}>
                 {t(`common:gender.${person.gender || "other"}`)}
               </span>
-              {person.spouseLabel && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                  {person.spouseLabel}
-                </span>
-              )}
             </div>
 
             <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight break-words">
@@ -221,11 +216,6 @@ export function PersonDetailModal({ person, generation, people, marriages, onClo
                       <div className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200 font-medium">
                         <span>💍</span>
                         <span>{spouseName}</span>
-                        {m.orderLabel && (
-                          <span className="text-[10px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-900 px-1.5 py-0.2 rounded">
-                            {m.orderLabel}
-                          </span>
-                        )}
                       </div>
 
                       {children.length > 0 ? (

@@ -18,7 +18,6 @@ export interface ModalActionsParams {
   addingSpouseDirection: "left" | "right";
   addingChildTargetMarriageId: string | null;
   editingPersonId: string | null;
-  editingPersonSpouseLabel?: string;
   setAddingParentForChildId: (id: string | null) => void;
   setAddingSpouseForPersonId: (id: string | null) => void;
   setAddingChildTargetMarriageId: (id: string | null) => void;
@@ -48,7 +47,6 @@ export function useTreeModalActions({
   addingSpouseDirection,
   addingChildTargetMarriageId,
   editingPersonId,
-  editingPersonSpouseLabel,
   setAddingParentForChildId,
   setAddingSpouseForPersonId,
   setAddingChildTargetMarriageId,
@@ -101,17 +99,15 @@ export function useTreeModalActions({
   );
 
   const handleSaveSpouse = useCallback(
-    async (data: { spouseData: PersonFormData; order: number; orderLabel: string }) => {
+    async (data: { spouseData: PersonFormData; order: number }) => {
       if (!addingSpouseForPersonId) return;
       try {
         const newSpouseId = await addPerson({
           ...data.spouseData,
-          spouseLabel: data.orderLabel || undefined,
         });
         await createMarriage({
           spouseIds: [addingSpouseForPersonId, newSpouseId],
           order: data.order,
-          orderLabel: data.orderLabel || undefined,
           direction: addingSpouseDirection,
         });
         setAddingSpouseForPersonId(null);
@@ -149,7 +145,6 @@ export function useTreeModalActions({
           const marriageId = editingPersonId.replace("placeholder-spouse-", "");
           const newPersonId = await addPerson({
             ...data,
-            spouseLabel: data.spouseLabel || editingPersonSpouseLabel,
           });
           await addSpouseToMarriage(marriageId, newPersonId);
         } else {
@@ -161,7 +156,7 @@ export function useTreeModalActions({
         handleError(err, t("tree:toastSaveEditError"));
       }
     },
-    [editingPersonId, editingPersonSpouseLabel, addPerson, addSpouseToMarriage, updatePerson, setEditingPersonId, handleSuccess, handleError, t]
+    [editingPersonId, addPerson, addSpouseToMarriage, updatePerson, setEditingPersonId, handleSuccess, handleError, t]
   );
 
   const handleEditDelete = useCallback(async () => {

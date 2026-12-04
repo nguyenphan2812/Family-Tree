@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Handle, Position, NodeProps } from "@xyflow/react";
 import { Marriage } from "@/src/types/family";
 import { useTreeContext } from "../context/TreeContext";
+import { CENTERED_HANDLE_STYLE } from "../utils/layout/layoutConstants";
 import { useTheme } from "@/src/providers/ThemeProvider";
 import { useTranslation } from "@/src/i18n";
 
@@ -34,8 +35,7 @@ export function UnionNode({ data }: NodeProps) {
   const accentColor = color || "#94a3b8";
   const uncollapsedBg = resolvedTheme === "light" ? "#ffffff" : "#090d16";
 
-  const defaultTitle = spouseNames || marriage.orderLabel || t("marriageUnionDefault");
-  const orderSuffix = marriage.orderLabel ? ` (${marriage.orderLabel})` : "";
+  const defaultTitle = spouseNames || t("marriageUnionDefault");
   const childrenText = t("childrenCountSimple", { count: totalChildrenCount });
   const toggleActionText = isCollapsed ? t("clickToExpand") : t("clickToCollapse");
 
@@ -64,14 +64,14 @@ export function UnionNode({ data }: NodeProps) {
         </div>
       )}
 
-      {/* Handles */}
-      <Handle type="target" position={Position.Top} id="top" style={{ opacity: 0, width: 4, height: 4 }} />
-      <Handle type="source" position={Position.Top} id="top-source" style={{ opacity: 0, width: 4, height: 4 }} />
-      <Handle type="source" position={Position.Bottom} id="bottom" style={{ opacity: 0, width: 4, height: 4 }} />
-      <Handle type="target" position={Position.Left} id="left" style={{ opacity: 0, width: 4, height: 4 }} />
-      <Handle type="source" position={Position.Left} id="left-source" style={{ opacity: 0, width: 4, height: 4 }} />
-      <Handle type="source" position={Position.Right} id="right" style={{ opacity: 0, width: 4, height: 4 }} />
-      <Handle type="target" position={Position.Right} id="right-target" style={{ opacity: 0, width: 4, height: 4 }} />
+      {/* Centered 0x0 Handles */}
+      <Handle type="target" position={Position.Top} id="top" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="source" position={Position.Top} id="top-source" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="source" position={Position.Bottom} id="bottom" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="target" position={Position.Left} id="left" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="source" position={Position.Left} id="left-source" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="source" position={Position.Right} id="right" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="target" position={Position.Right} id="right-target" style={CENTERED_HANDLE_STYLE} />
 
       {/* Union Badge */}
       <div
@@ -86,10 +86,11 @@ export function UnionNode({ data }: NodeProps) {
         }}
         title={
           hasChildren
-            ? `${defaultTitle} · ${childrenText}${orderSuffix} - ${toggleActionText}`
-            : `${defaultTitle}${orderSuffix}`
+            ? `${defaultTitle} · ${childrenText} - ${toggleActionText}`
+            : defaultTitle
         }
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation();
           if (hasChildren) {
             onToggleCollapseMarriage(marriage.id);
           }

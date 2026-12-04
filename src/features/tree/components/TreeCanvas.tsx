@@ -29,20 +29,21 @@ import { TreeSkeleton } from "./TreeSkeleton";
 import { layoutGraph, PERSON_NODE_WIDTH, PERSON_NODE_HEIGHT } from "../utils/layoutGraph";
 import { Person } from "@/src/types/family";
 import { FamilyEdge } from "./FamilyEdge";
+import { computeKinshipMap } from "../utils/kinship";
 import { useTreeHighlight } from "../hooks/useTreeHighlight";
 import { useTreeModals } from "../hooks/useTreeModals";
 import { useTheme } from "@/src/providers/ThemeProvider";
 import { useTranslation } from "@/src/i18n";
 
 const nodeTypes = { person: PersonNode, union: UnionNode };
-const edgeTypes = { smoothstep: FamilyEdge, family: FamilyEdge };
+const edgeTypes = { smoothstep: FamilyEdge, straight: FamilyEdge, family: FamilyEdge };
 
 export interface TreeCanvasProps {
   familyId?: string;
 }
 
 function TreeCanvasInner({ familyId }: TreeCanvasProps) {
-  const { t } = useTranslation(["tree", "common"]);
+  const { t, i18n } = useTranslation(["tree", "common"]);
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
   const { people, loading: peopleLoading, error: peopleError } = usePeople(familyId);
@@ -60,22 +61,26 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+  const [isCompactMode, setIsCompactMode] = useState(false);
   const [collapsedMarriageIds, setCollapsedMarriageIds] = useState<Set<string>>(new Set());
   const [hoveredUnionId, setHoveredUnionId] = useState<string | null>(null);
   const [hoveredPersonId, setHoveredPersonId] = useState<string | null>(null);
 
+  const kinshipMap = useMemo(
+    () => computeKinshipMap(hoveredPersonId, people, marriages, i18n.language),
+    [hoveredPersonId, people, marriages, i18n.language]
+  );
+
   const { graphNodes, graphEdges, personGenerations } = useMemo(() => {
-    const isCollapsed = collapsedMarriageIds.size > 0;
     const { nodes: rawNodes, edges: rawEdges, personGenerations: pGen } = buildGraph(
-      people, marriages, { collapsedMarriageIds, isCollapsed }
+      people, marriages, { collapsedMarriageIds, isCollapsed: isCompactMode }
     );
     return { graphNodes: rawNodes, graphEdges: rawEdges, personGenerations: pGen };
-  }, [people, marriages, collapsedMarriageIds]);
+  }, [people, marriages, collapsedMarriageIds, isCompactMode]);
 
   useEffect(() => {
     let isCancelled = false;
-    const isCollapsed = collapsedMarriageIds.size > 0;
-    layoutGraph(graphNodes, graphEdges, { isCollapsed }).then(
+    layoutGraph(graphNodes, graphEdges, { isCollapsed: isCompactMode }).then(
       ({ nodes: positionedNodes, edges: positionedEdges }) => {
         if (!isCancelled) {
           setNodes(positionedNodes);
@@ -84,7 +89,7 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
       }
     );
     return () => { isCancelled = true; };
-  }, [graphNodes, graphEdges, collapsedMarriageIds]);
+  }, [graphNodes, graphEdges, isCompactMode]);
 
   const { displayNodes, displayEdges } = useTreeHighlight({
     nodes, edges, marriages, hoveredUnionId, hoveredPersonId,
@@ -130,6 +135,7 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
   }, [nodes, setCenter]);
 
   const handleToggleCollapseMarriage = useCallback((mId: string) => {
+    setIsCompactMode(false);
     setCollapsedMarriageIds((prev) => {
       const next = new Set(prev);
       if (next.has(mId)) next.delete(mId);
@@ -139,17 +145,56 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
   }, []);
 
   const handleCollapseAll = useCallback(() => {
-    const ids = marriages.filter((m) => m.childrenIds.length > 0).map((m) => m.id);
-    setCollapsedMarriageIds(new Set(ids));
-  }, [marriages]);
+    setIsCompactMode(true);
+  }, []);
 
-  const handleExpandAll = useCallback(() => setCollapsedMarriageIds(new Set()), []);
+  const handleExpandAll = useCallback(() => {
+    setIsCompactMode(false);
+    setCollapsedMarriageIds(new Set());
+  }, []);
 
   const maxGeneration = useMemo(() => {
     let max = 1;
     for (const gen of personGenerations.values()) if (gen > max) max = gen;
     return max;
   }, [personGenerations]);
+
+  const treeContextValue = useMemo(
+    () => ({
+      isEditor,
+      onEditPerson: modals.setEditingPersonId,
+      onViewPerson: modals.setViewingPersonId,
+      onAddParent: modals.handleOpenAddParent,
+      onAddSpouse: modals.handleOpenAddSpouse,
+      onAddChildToPerson: modals.handleOpenAddChildToPerson,
+      onAddChildToMarriage: modals.handleOpenAddChildToMarriage,
+      onToggleCollapseMarriage: handleToggleCollapseMarriage,
+      onSelectPerson: handleSelectPerson,
+      onRequireAuth: signIn,
+      hoveredUnionId,
+      hoveredPersonId,
+      setHoveredUnionId,
+      setHoveredPersonId,
+      selectedPersonId,
+      kinshipMap,
+    }),
+    [
+      isEditor,
+      modals.setEditingPersonId,
+      modals.setViewingPersonId,
+      modals.handleOpenAddParent,
+      modals.handleOpenAddSpouse,
+      modals.handleOpenAddChildToPerson,
+      modals.handleOpenAddChildToMarriage,
+      handleToggleCollapseMarriage,
+      handleSelectPerson,
+      signIn,
+      hoveredUnionId,
+      hoveredPersonId,
+      selectedPersonId,
+      kinshipMap,
+    ]
+  );
 
   if (accessLoading || peopleLoading) {
     return <TreeSkeleton />;
@@ -191,32 +236,14 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
   }
 
   return (
-    <TreeContext.Provider
-      value={{
-        isEditor,
-        onEditPerson: modals.setEditingPersonId,
-        onViewPerson: modals.setViewingPersonId,
-        onAddParent: modals.handleOpenAddParent,
-        onAddSpouse: modals.handleOpenAddSpouse,
-        onAddChildToPerson: modals.handleOpenAddChildToPerson,
-        onAddChildToMarriage: modals.handleOpenAddChildToMarriage,
-        onToggleCollapseMarriage: handleToggleCollapseMarriage,
-        onSelectPerson: handleSelectPerson,
-        onRequireAuth: signIn,
-        hoveredUnionId,
-        hoveredPersonId,
-        setHoveredUnionId,
-        setHoveredPersonId,
-        selectedPersonId,
-      }}
-    >
+    <TreeContext.Provider value={treeContextValue}>
       <div className="relative w-full h-screen bg-slate-100 dark:bg-slate-950 transition-colors duration-200">
         <TreeHeader
           familyName={family?.name}
           people={people}
           personGenerations={personGenerations}
           maxGeneration={maxGeneration}
-          hasCollapsedBranches={collapsedMarriageIds.size > 0}
+          hasCollapsedBranches={isCompactMode || collapsedMarriageIds.size > 0}
           isEditor={isEditor}
           isViewer={isViewer}
           user={user}

@@ -49,9 +49,9 @@ export function SelectSpouseForChildModal({
             const spouseName = spouse
               ? `${spouse.firstName} ${spouse.lastName}`.trim()
               : t("tree:unknownName");
-            const title =
-              m.orderLabel ||
-              (m.order ? t("tree:spouseNumber", { order: m.order }) : t("tree:marriageUnionDefault"));
+            const title = m.order
+              ? t("tree:spouseNumber", { order: m.order })
+              : t("tree:marriageUnionDefault");
             const childCount = m.childrenIds.length;
 
             return (

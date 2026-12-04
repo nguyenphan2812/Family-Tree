@@ -12,7 +12,6 @@ interface Props {
   onSubmit: (data: {
     spouseData: PersonFormData;
     order: number;
-    orderLabel: string;
   }) => void;
   onCancel: () => void;
 }
@@ -31,7 +30,6 @@ export function AddSpouseModal({
 
   const [order, setOrder] = useState(defaultOrder);
   const [gender, setGender] = useState<"male" | "female" | "other">(defaultGender);
-  const [orderLabel, setOrderLabel] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -52,7 +50,6 @@ export function AddSpouseModal({
         bio,
       },
       order,
-      orderLabel: orderLabel.trim(),
     });
   }
 
@@ -93,7 +90,7 @@ export function AddSpouseModal({
                     key={m.id}
                     className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px]"
                   >
-                    #{m.order} {spName} {m.orderLabel ? `(${m.orderLabel})` : ""}
+                    #{m.order} {spName}
                   </span>
                 );
               })}
@@ -101,33 +98,19 @@ export function AddSpouseModal({
           </div>
         )}
 
-        {/* Marriage Order & Label */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs text-slate-500 dark:text-slate-400 block mb-1">
-              {t("tree:spouseOrderLabel")}
-            </label>
-            <input
-              type="number"
-              min={1}
-              value={order}
-              onChange={(e) => setOrder(Number(e.target.value))}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-200"
-              required
-            />
-          </div>
-          <div>
-            <label className="text-xs text-slate-500 dark:text-slate-400 block mb-1">
-              {t("tree:spouseLabel")}
-            </label>
-            <input
-              type="text"
-              placeholder={t("tree:spouseLabelPlaceholder")}
-              value={orderLabel}
-              onChange={(e) => setOrderLabel(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-200"
-            />
-          </div>
+        {/* Marriage Order */}
+        <div>
+          <label className="text-xs text-slate-500 dark:text-slate-400 block mb-1">
+            {t("tree:spouseOrderLabel")}
+          </label>
+          <input
+            type="number"
+            min={1}
+            value={order}
+            onChange={(e) => setOrder(Number(e.target.value))}
+            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-200"
+            required
+          />
         </div>
 
         {/* Spouse Personal Info */}

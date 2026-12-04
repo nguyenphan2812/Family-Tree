@@ -79,7 +79,7 @@ export function TreeModals({
           }
           subtitle={
             editingPerson.isPlaceholder
-              ? (editingPerson.spouseLabel || t("tree:updatePlaceholderSubtitle"))
+              ? t("tree:updatePlaceholderSubtitle")
               : `${editingPerson.firstName} ${editingPerson.lastName}`.trim()
           }
           submitLabel={
@@ -94,7 +94,6 @@ export function TreeModals({
             deathDate: editingPerson.deathDate ?? "",
             gender: editingPerson.gender ?? "female",
             bio: editingPerson.bio ?? "",
-            spouseLabel: editingPerson.spouseLabel,
             birthOrder: editingPerson.birthOrder,
             photoURL: editingPerson.photoURL ?? "",
           }}

@@ -83,9 +83,6 @@ export function TreeSearchBar({ people, personGenerations, onSelectPerson }: Pro
                   <span className="font-medium truncate">
                     {p.firstName} {p.lastName}
                   </span>
-                  {p.spouseLabel && (
-                    <span className="text-[10px] text-amber-600 dark:text-amber-300">({p.spouseLabel})</span>
-                  )}
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 shrink-0 ml-2">
                   <span className="bg-slate-150 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-700 dark:text-slate-300">

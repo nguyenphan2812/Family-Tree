@@ -18,6 +18,7 @@ interface TreeContextValue {
   setHoveredUnionId: (id: string | null) => void;
   setHoveredPersonId: (id: string | null) => void;
   selectedPersonId: string | null;
+  kinshipMap: Map<string, string>;
 }
 
 export const TreeContext = createContext<TreeContextValue | null>(null);

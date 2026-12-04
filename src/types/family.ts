@@ -25,7 +25,6 @@ export interface Person {
   position?: { x: number; y: number };
   generation?: number;
   birthOrder?: number;
-  spouseLabel?: string;
   isPlaceholder?: boolean;
   createdBy?: string;
   createdAt?: number;
@@ -38,7 +37,6 @@ export interface Marriage {
   id: string;
   spouseIds: string[]; // usually 2; can be 1 for "unknown spouse" placeholder
   order: number; // 1 = first marriage, 2 = second, etc.
-  orderLabel?: string; // e.g. "Bà Cả (Chính thất)", "Bà Hai", "Chồng trước"...
   status: MarriageStatus;
   date?: string;
   childrenIds: string[];

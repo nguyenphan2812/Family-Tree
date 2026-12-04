@@ -29,8 +29,7 @@ export function buildGraph(
   options: BuildGraphOptions = {}
 ): BuildGraphResult {
   const { collapsedMarriageIds = new Set<string>() } = options;
-  const isCollapsed =
-    options.isCollapsed ?? (options.collapsedMarriageIds ? options.collapsedMarriageIds.size > 0 : false);
+  const isCollapsed = options.isCollapsed ?? false;
 
   const nodes: Node[] = [];
   const edges: Edge[] = [];
@@ -74,6 +73,26 @@ export function buildGraph(
 
     for (const cmId of collapsedMarriageIds) {
       hideBranch(cmId);
+    }
+
+    // Hide spouse-only in-laws of hidden descendants (spouses with no parent marriage
+    // in the tree and no other marriage with a visible partner)
+    const hiddenSnapshot = Array.from(hiddenPersonIds);
+    for (const hid of hiddenSnapshot) {
+      const hidMarriages = marriagesBySpouse.get(hid) ?? [];
+      for (const hm of hidMarriages) {
+        for (const sid of hm.spouseIds) {
+          if (sid === hid || hiddenPersonIds.has(sid)) continue;
+          if (parentMarriageByChild.has(sid)) continue;
+          const spouseMarriages = marriagesBySpouse.get(sid) ?? [];
+          const hasVisibleOtherMarriage = spouseMarriages.some((sm) =>
+            sm.spouseIds.some((otherId) => otherId !== sid && !hiddenPersonIds.has(otherId))
+          );
+          if (!hasVisibleOtherMarriage) {
+            hiddenPersonIds.add(sid);
+          }
+        }
+      }
     }
   }
 
@@ -129,6 +148,10 @@ export function buildGraph(
 
   // 8. Build union nodes & edges
   for (const marriage of sanitizedMarriages) {
+    if (!isCollapsed && marriage.spouseIds.some((sid) => hiddenPersonIds.has(sid))) {
+      continue;
+    }
+
     const visibleSpouses = marriage.spouseIds.filter((sid) => personOrderMap.has(sid));
     const visibleChildren = marriage.childrenIds.filter(
       (cid) => personById.has(cid) && !hiddenPersonIds.has(cid)
@@ -145,6 +168,8 @@ export function buildGraph(
 
     let leftNodeId: string | null = null;
     let rightNodeId: string | null = null;
+    let sharedId: string | undefined;
+    let outerId: string | undefined;
 
     if (visibleSpouses.length >= 2) {
       const sidA = visibleSpouses[0];
@@ -153,9 +178,6 @@ export function buildGraph(
       const countB = (marriagesBySpouse.get(sidB) ?? []).length;
       const hasParentA = parentMarriageByChild.has(sidA);
       const hasParentB = parentMarriageByChild.has(sidB);
-
-      let sharedId: string;
-      let outerId: string;
 
       if (countA !== countB) {
         sharedId = countA > countB ? sidA : sidB;
@@ -234,11 +256,10 @@ export function buildGraph(
         unionId,
         leftNodeId,
         rightNodeId,
+        sharedId,
+        outerId,
         marriageColor,
-        visibleSpouses,
         visibleChildren,
-        marriagesBySpouse,
-        parentMarriageByChild,
         personOrderMap,
         personById,
         isCollapsed,

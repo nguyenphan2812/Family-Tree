@@ -13,7 +13,6 @@ export interface PersonFormData {
   gender: "male" | "female" | "other";
   bio: string;
   photoURL?: string;
-  spouseLabel?: string;
   birthOrder?: number;
 }
 
@@ -47,7 +46,6 @@ export function PersonFormModal({
   const [deathDate, setDeathDate] = useState(initialData?.deathDate ?? "");
   const [gender, setGender] = useState<"male" | "female" | "other">(initialData?.gender ?? "male");
   const [photoURL, setPhotoURL] = useState(initialData?.photoURL ?? "");
-  const [spouseLabel, setSpouseLabel] = useState(initialData?.spouseLabel ?? "");
   const [birthOrder, setBirthOrder] = useState<string>(
     initialData?.birthOrder ? String(initialData.birthOrder) : ""
   );
@@ -69,7 +67,6 @@ export function PersonFormModal({
       gender,
       bio,
       photoURL: photoURL.trim() || undefined,
-      spouseLabel: spouseLabel.trim() || undefined,
       birthOrder: birthOrder ? Number(birthOrder) : undefined,
     });
   }
@@ -141,32 +138,19 @@ export function PersonFormModal({
           </div>
         </div>
 
-        {/* Birth order & Role label */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
-              {t("tree:birthOrderLabel")}
-            </label>
-            <input
-              type="number"
-              min={1}
-              placeholder={t("tree:birthOrderPlaceholder")}
-              value={birthOrder}
-              onChange={(e) => setBirthOrder(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:border-sky-500 transition"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
-              {t("tree:spouseLabel")}
-            </label>
-            <input
-              placeholder={t("tree:childRolePlaceholder")}
-              value={spouseLabel}
-              onChange={(e) => setSpouseLabel(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:border-sky-500 transition"
-            />
-          </div>
+        {/* Birth order */}
+        <div>
+          <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
+            {t("tree:birthOrderLabel")}
+          </label>
+          <input
+            type="number"
+            min={1}
+            placeholder={t("tree:birthOrderPlaceholder")}
+            value={birthOrder}
+            onChange={(e) => setBirthOrder(e.target.value)}
+            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:border-sky-500 transition"
+          />
         </div>
 
         {/* Dates */}

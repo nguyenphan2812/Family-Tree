@@ -6,6 +6,7 @@ import { Handle, Position, NodeProps } from "@xyflow/react";
 import { useTreeContext } from "../context/TreeContext";
 import { Person } from "@/src/types/family";
 import { PERSON_NODE_WIDTH, PERSON_NODE_HEIGHT } from "../utils/layoutGraph";
+import { CENTERED_HANDLE_STYLE } from "../utils/layout/layoutConstants";
 import { PersonNodeActions } from "./PersonNodeActions";
 import { useTranslation } from "@/src/i18n";
 
@@ -19,8 +20,10 @@ export function PersonNode({ id, data }: NodeProps) {
     onAddChildToPerson,
     onSelectPerson,
     onRequireAuth,
+    hoveredPersonId,
     setHoveredPersonId,
     selectedPersonId,
+    kinshipMap,
   } = useTreeContext();
 
   const { t } = useTranslation(["tree", "common"]);
@@ -77,6 +80,7 @@ export function PersonNode({ id, data }: NodeProps) {
 
   // Show action buttons ONLY when user is an editor, hovered, and NOT placeholder
   const showActionButtons = isEditor && hovered && !isPlaceholder;
+  const kinshipLabel = hoveredPersonId ? kinshipMap.get(id) : undefined;
 
   return (
     <div
@@ -96,65 +100,35 @@ export function PersonNode({ id, data }: NodeProps) {
           onViewPerson(id);
         }
       }}
-      className={`relative rounded-2xl border p-2 flex flex-col items-center justify-between text-center cursor-pointer transition-all shadow-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm ${genderBg} ${borderColor}`}
+      className={`relative rounded-2xl border p-2 flex flex-col items-center justify-between text-center cursor-pointer transition-all shadow-md bg-white dark:bg-slate-900 ${borderColor}`}
       style={{
         width: PERSON_NODE_WIDTH,
         height: PERSON_NODE_HEIGHT,
       }}
     >
-      {/* React Flow Handles */}
-      <Handle
-        type="target"
-        position={Position.Top}
-        id="top"
-        style={{ opacity: 0, width: 8, height: 8 }}
-      />
-      <Handle
-        type="source"
-        position={Position.Top}
-        id="top-source"
-        style={{ opacity: 0, width: 8, height: 8 }}
-      />
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        id="bottom"
-        style={{ opacity: 0, width: 8, height: 8 }}
-      />
-      {/* Horizontal handles for marriage axis */}
-      <Handle
-        type="target"
-        position={Position.Left}
-        id="left"
-        style={{ opacity: 0, width: 8, height: 8 }}
-      />
-      <Handle
-        type="source"
-        position={Position.Left}
-        id="left-source"
-        style={{ opacity: 0, width: 8, height: 8 }}
-      />
-      <Handle
-        type="source"
-        position={Position.Right}
-        id="right"
-        style={{ opacity: 0, width: 8, height: 8 }}
-      />
-      <Handle
-        type="target"
-        position={Position.Right}
-        id="right-target"
-        style={{ opacity: 0, width: 8, height: 8 }}
-      />
+      {/* Gender tint layer over opaque base background */}
+      <div className={`absolute inset-0 rounded-2xl pointer-events-none ${genderBg}`} />
 
-      {/* Top Header: Generation badge & Spouse label */}
-      <div className="w-full flex items-center justify-between text-[9px] px-0.5">
+      {/* Centered 0x0 React Flow Handles */}
+      <Handle type="target" position={Position.Top} id="top" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="source" position={Position.Top} id="top-source" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="source" position={Position.Bottom} id="bottom" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="target" position={Position.Left} id="left" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="source" position={Position.Left} id="left-source" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="source" position={Position.Right} id="right" style={CENTERED_HANDLE_STYLE} />
+      <Handle type="target" position={Position.Right} id="right-target" style={CENTERED_HANDLE_STYLE} />
+
+      {/* Top Header: Generation badge & Hover kinship / placeholder label */}
+      <div className="relative z-10 w-full flex items-center justify-between text-[9px] px-0.5">
         <span className="font-bold text-amber-600 dark:text-amber-300 tracking-wider uppercase">
           {t("tree:genLabel", { gen: generation })}
         </span>
-        {person.spouseLabel ? (
-          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 font-medium truncate max-w-16">
-            {person.spouseLabel}
+        {kinshipLabel ? (
+          <span
+            title={kinshipLabel}
+            className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 dark:bg-indigo-500/25 dark:text-indigo-200 font-semibold truncate max-w-24"
+          >
+            {kinshipLabel}
           </span>
         ) : isPlaceholder ? (
           <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 font-medium">
@@ -166,7 +140,7 @@ export function PersonNode({ id, data }: NodeProps) {
       </div>
 
       {/* Main Focus: Portrait Photo / Avatar Frame */}
-      <div className="relative my-0.5 group">
+      <div className="relative z-10 my-0.5 group">
         <div
           className={`w-14 h-14 rounded-full overflow-hidden border-2 flex items-center justify-center bg-slate-100 dark:bg-slate-950/80 shadow-md transition-transform group-hover:scale-105 ${avatarRingColor}`}
         >
@@ -200,7 +174,7 @@ export function PersonNode({ id, data }: NodeProps) {
       </div>
 
       {/* Person Name */}
-      <div className="w-full px-0.5">
+      <div className="relative z-10 w-full px-0.5">
         <div
           className={`font-semibold text-xs text-slate-900 dark:text-slate-100 truncate ${
             isPlaceholder ? "text-amber-700 dark:text-amber-200/90 italic" : ""
@@ -212,7 +186,7 @@ export function PersonNode({ id, data }: NodeProps) {
       </div>
 
       {/* Birth & Death Year */}
-      <div className="w-full text-[10px] text-slate-500 dark:text-slate-400 truncate px-0.5">
+      <div className="relative z-10 w-full text-[10px] text-slate-500 dark:text-slate-400 truncate px-0.5">
         {isPlaceholder ? (
           <span className="text-amber-600 dark:text-amber-400/90 font-medium">
             {t("tree:addInfo")}

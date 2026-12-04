@@ -8,7 +8,6 @@ import { Marriage, MarriageStatus } from "@/src/types/family";
 export interface CreateMarriageParams {
   spouseIds: string[];
   order: number;
-  orderLabel?: string;
   status?: MarriageStatus;
   date?: string;
   isPlaceholder?: boolean;
@@ -21,7 +20,6 @@ export function useMarriageMutations(familyId?: string) {
     const {
       spouseIds,
       order,
-      orderLabel,
       status = "married",
       date,
       isPlaceholder = false,
@@ -36,7 +34,6 @@ export function useMarriageMutations(familyId?: string) {
       id: marriageRef.id,
       spouseIds,
       order,
-      orderLabel,
       status,
       date,
       childrenIds,
