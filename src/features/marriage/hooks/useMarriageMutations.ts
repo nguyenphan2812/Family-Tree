@@ -1,130 +1,58 @@
 "use client";
 
-import { doc, writeBatch, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
-import { marriagesCollection, marriageDoc, personDoc } from "@/src/lib/queries";
-import { db } from "@/src/lib/firebase";
-import { Marriage, MarriageStatus } from "@/src/types/family";
+import { useCallback } from "react";
+import { Marriage } from "@/src/types/family";
+import {
+  addChildToMarriage as addChildToMarriageService,
+  addSpouseToMarriage as addSpouseToMarriageService,
+  createMarriage as createMarriageService,
+  CreateMarriageParams,
+  deleteMarriage as deleteMarriageService,
+  removePersonFromAllMarriages as removePersonFromAllMarriagesService,
+  updateMarriage as updateMarriageService,
+} from "../services/marriage.service";
 
-export interface CreateMarriageParams {
-  spouseIds: string[];
-  order: number;
-  status?: MarriageStatus;
-  date?: string;
-  isPlaceholder?: boolean;
-  childrenIds?: string[];
-  direction?: "left" | "right";
-}
+export type { CreateMarriageParams };
 
 export function useMarriageMutations(familyId?: string) {
-  async function createMarriage(params: CreateMarriageParams) {
-    const {
-      spouseIds,
-      order,
-      status = "married",
-      date,
-      isPlaceholder = false,
-      childrenIds = [],
-      direction = "right",
-    } = params;
+  const createMarriage = useCallback(
+    (params: CreateMarriageParams) => createMarriageService(params, familyId),
+    [familyId]
+  );
 
-    const marriageRef = doc(marriagesCollection(familyId));
-    const batch = writeBatch(db);
+  const addSpouseToMarriage = useCallback(
+    (marriageId: string, spouseId: string) =>
+      addSpouseToMarriageService(marriageId, spouseId, familyId),
+    [familyId]
+  );
 
-    batch.set(marriageRef, {
-      id: marriageRef.id,
-      spouseIds,
-      order,
-      status,
-      date,
-      childrenIds,
-      isPlaceholder,
-      direction,
-    });
+  const addChildToMarriage = useCallback(
+    (marriageId: string, childId: string) =>
+      addChildToMarriageService(marriageId, childId, familyId),
+    [familyId]
+  );
 
-    for (const personId of spouseIds) {
-      batch.update(personDoc(personId, familyId), { marriageIds: arrayUnion(marriageRef.id) });
-    }
+  const updateMarriage = useCallback(
+    (marriageId: string, data: Partial<Marriage>) =>
+      updateMarriageService(marriageId, data, familyId),
+    [familyId]
+  );
 
-    await batch.commit();
-    return marriageRef.id;
-  }
+  const removePersonFromAllMarriages = useCallback(
+    (
+      personId: string,
+      allMarriages: { id: string; spouseIds: string[]; childrenIds: string[] }[]
+    ) => removePersonFromAllMarriagesService(personId, allMarriages, familyId),
+    [familyId]
+  );
 
-  async function addSpouseToMarriage(marriageId: string, spouseId: string) {
-    const batch = writeBatch(db);
-    batch.update(marriageDoc(marriageId, familyId), {
-      spouseIds: arrayUnion(spouseId),
-      isPlaceholder: false,
-    });
-    batch.update(personDoc(spouseId, familyId), {
-      marriageIds: arrayUnion(marriageId),
-    });
-    await batch.commit();
-  }
-
-  async function addChildToMarriage(marriageId: string, childId: string) {
-    await updateDoc(marriageDoc(marriageId, familyId), {
-      childrenIds: arrayUnion(childId),
-    });
-  }
-
-  async function updateMarriage(marriageId: string, data: Partial<Marriage>) {
-    await updateDoc(marriageDoc(marriageId, familyId), data);
-  }
-
-  // Removes a person from every marriage they're part of (as spouse or child),
-  // deleting any marriage that becomes empty of spouses or childless with only 1 spouse.
-  async function removePersonFromAllMarriages(
-    personId: string,
-    allMarriages: { id: string; spouseIds: string[]; childrenIds: string[] }[]
-  ) {
-    const affected = allMarriages.filter(
-      (m) => m.spouseIds.includes(personId) || m.childrenIds.includes(personId)
-    );
-
-    if (affected.length === 0) return;
-
-    const batch = writeBatch(db);
-    for (const marriage of affected) {
-      const newSpouseIds = marriage.spouseIds.filter((id) => id !== personId);
-      const newChildrenIds = marriage.childrenIds.filter((id) => id !== personId);
-
-      // If no spouses remain, or if only 1 spouse remains and there are no children,
-      // the marriage has no purpose and must be deleted.
-      if (newSpouseIds.length === 0 || (newSpouseIds.length < 2 && newChildrenIds.length === 0)) {
-        batch.delete(marriageDoc(marriage.id, familyId));
-        for (const sid of newSpouseIds) {
-          batch.update(personDoc(sid, familyId), {
-            marriageIds: arrayRemove(marriage.id),
-          });
-        }
-      } else {
-        batch.update(marriageDoc(marriage.id, familyId), {
-          spouseIds: newSpouseIds,
-          childrenIds: newChildrenIds,
-          isPlaceholder: false,
-        });
-      }
-    }
-    await batch.commit();
-  }
-
-  // Deletes a specific marriage and removes its ID from any spouse documents.
-  async function deleteMarriage(
-    marriageId: string,
-    currentMarriages: { id: string; spouseIds: string[] }[] = []
-  ) {
-    const target = currentMarriages.find((m) => m.id === marriageId);
-    const batch = writeBatch(db);
-    batch.delete(marriageDoc(marriageId, familyId));
-    if (target) {
-      for (const sid of target.spouseIds) {
-        batch.update(personDoc(sid, familyId), {
-          marriageIds: arrayRemove(marriageId),
-        });
-      }
-    }
-    await batch.commit();
-  }
+  const deleteMarriage = useCallback(
+    (
+      marriageId: string,
+      currentMarriages: { id: string; spouseIds: string[] }[] = []
+    ) => deleteMarriageService(marriageId, currentMarriages, familyId),
+    [familyId]
+  );
 
   return {
     createMarriage,

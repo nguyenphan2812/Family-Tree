@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { onSnapshot } from "firebase/firestore";
 import { familyDoc, getFamilyId } from "@/src/lib/queries";
+import { getFirestoreErrorKey } from "@/src/lib/firestore-error";
+import { useFirestoreSubscription } from "@/src/lib/useFirestoreSubscription";
 import { useAuth } from "../hooks/useAuth";
 import { useFamilyMutations } from "@/src/features/family/hooks/useFamilyMutations";
-import { FamilyRole } from "@/src/types/family";
+import { Family, FamilyRole } from "@/src/types/family";
 import { useUIHelper } from "@/src/providers/UIHelperProvider";
 import { useTranslation } from "@/src/i18n";
 
@@ -22,31 +24,34 @@ export function ManageEditorsModal({ familyId, isEditor = false, onClose }: Prop
   const { t } = useTranslation(["auth", "common"]);
   const currentFamilyId = getFamilyId(familyId);
 
-  const [editorEmails, setEditorEmails] = useState<string[]>([]);
-  const [viewerEmails, setViewerEmails] = useState<string[]>([]);
   const [newEmail, setNewEmail] = useState("");
   const [selectedRole, setSelectedRole] = useState<"editor" | "viewer">("viewer");
-  const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  useEffect(() => {
-    const ref = familyDoc(currentFamilyId);
-    return onSnapshot(
-      ref,
-      (snapshot) => {
-        const data = snapshot.data();
-        setEditorEmails(data?.editorEmails ?? []);
-        setViewerEmails(data?.viewerEmails ?? []);
-        setLoading(false);
-      },
-      (err) => {
-        console.error("Failed to load members:", err);
-        setStatusMessage({ type: "error", text: t("auth:loadMembersError") });
-        setLoading(false);
-      }
-    );
-  }, [currentFamilyId, t]);
+  const {
+    data: familyData,
+    loading,
+    error: loadError,
+  } = useFirestoreSubscription<Family | null>(
+    currentFamilyId,
+    null,
+    (onNext, onError) =>
+      onSnapshot(
+        familyDoc(currentFamilyId),
+        (snapshot) => onNext(snapshot.data() ?? null),
+        (err) => {
+          console.error("Failed to load members:", err);
+          onError(err);
+        }
+      )
+  );
+
+  const editorEmails = familyData?.editorEmails ?? [];
+  const viewerEmails = familyData?.viewerEmails ?? [];
+  const displayedStatus =
+    statusMessage ??
+    (loadError ? { type: "error" as const, text: t("auth:loadMembersError") } : null);
 
   async function handleAddMember(e: React.FormEvent) {
     e.preventDefault();
@@ -74,10 +79,11 @@ export function ManageEditorsModal({ familyId, isEditor = false, onClose }: Prop
       handleSuccess(msg);
     } catch (err: unknown) {
       console.error("Failed to add member:", err);
-      const firebaseErr = err as { code?: string; message?: string };
-      const errorMsg = firebaseErr?.code === "permission-denied"
-        ? t("auth:permissionDenied")
-        : firebaseErr?.message || t("auth:removeMemberFailed");
+      const firebaseErr = err as { message?: string };
+      const errorMsg =
+        getFirestoreErrorKey(err) === "permissionDenied"
+          ? t("auth:permissionDenied")
+          : firebaseErr?.message || t("auth:removeMemberFailed");
       setStatusMessage({ type: "error", text: errorMsg });
       handleError(err, errorMsg);
     } finally {
@@ -142,22 +148,24 @@ export function ManageEditorsModal({ familyId, isEditor = false, onClose }: Prop
           </button>
         </div>
 
-        {statusMessage && (
+        {displayedStatus && (
           <div
             className={`px-3 py-2 rounded-xl text-xs flex items-center justify-between ${
-              statusMessage.type === "success"
+              displayedStatus.type === "success"
                 ? "bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
                 : "bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300"
             }`}
           >
-            <span>{statusMessage.text}</span>
-            <button
-              onClick={() => setStatusMessage(null)}
-              aria-label={t("common:buttons.close")}
-              className="text-xs opacity-70 hover:opacity-100 cursor-pointer ml-2"
-            >
-              ✕
-            </button>
+            <span>{displayedStatus.text}</span>
+            {statusMessage && (
+              <button
+                onClick={() => setStatusMessage(null)}
+                aria-label={t("common:buttons.close")}
+                className="text-xs opacity-70 hover:opacity-100 cursor-pointer ml-2"
+              >
+                ✕
+              </button>
+            )}
           </div>
         )}
 

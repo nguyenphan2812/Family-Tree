@@ -1,31 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { onSnapshot } from "firebase/firestore";
-import { marriagesCollection } from "../../../lib/queries";
+import { getFamilyId, marriagesCollection } from "../../../lib/queries";
+import { useFirestoreSubscription } from "../../../lib/useFirestoreSubscription";
 import { Marriage } from "../../../types/family";
 
-export function useMarriages(familyId?: string) {
-  const [marriages, setMarriages] = useState<Marriage[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
+const EMPTY_MARRIAGES: Marriage[] = [];
 
-  useEffect(() => {
-    const unsubscribe = onSnapshot(
-      marriagesCollection(familyId),
-      (snapshot) => {
-        setMarriages(snapshot.docs.map((doc) => doc.data()));
-        setLoading(false);
-        setError(null);
-      },
-      (err) => {
-        console.error("Failed to load marriages from Firestore:", err);
-        setError(err);
-        setLoading(false);
-      }
-    );
-    return () => unsubscribe();
-  }, [familyId]);
+export function useMarriages(familyId?: string) {
+  const {
+    data: marriages,
+    loading,
+    error,
+  } = useFirestoreSubscription<Marriage[]>(
+    getFamilyId(familyId),
+    EMPTY_MARRIAGES,
+    (onNext, onError) =>
+      onSnapshot(
+        marriagesCollection(familyId),
+        (snapshot) => onNext(snapshot.docs.map((doc) => doc.data())),
+        (err) => {
+          console.error("Failed to load marriages from Firestore:", err);
+          onError(err);
+        }
+      )
+  );
 
   return { marriages, loading, error };
 }

@@ -10,6 +10,7 @@ import React, {
 import { toast, ToastProvider } from "@/src/features/toast";
 import { ToastOptions } from "@/src/features/toast/types";
 import { useTranslation } from "@/src/i18n";
+import { getFirestoreErrorKey } from "@/src/lib/firestore-error";
 
 export type UIHelperContextValue = {
   handleError: (error: unknown, fallbackMessage?: string) => void;
@@ -45,8 +46,9 @@ function UIHelperInnerProvider({ children }: { children: ReactNode }) {
       ) {
         return "";
       }
-      if (fbErr?.code === "permission-denied") {
-        return t("errors.permissionDenied");
+      const firestoreKey = getFirestoreErrorKey(error);
+      if (firestoreKey) {
+        return t(`errors.${firestoreKey}`);
       }
       return error.message || defaultFallback;
     }

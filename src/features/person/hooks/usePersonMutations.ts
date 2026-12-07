@@ -1,47 +1,34 @@
 "use client";
 
-import { addDoc, deleteDoc, updateDoc, deleteField } from "firebase/firestore";
-import { peopleCollection, personDoc } from "@/src/lib/queries";
+import { useCallback } from "react";
 import { Person } from "@/src/types/family";
 import { useAuth } from "@/src/features/auth/hooks/useAuth";
-
-type NewPerson = Omit<Person, "id" | "marriageIds" | "createdBy" | "createdAt" | "updatedAt">;
+import {
+  createPerson,
+  deletePerson as deletePersonService,
+  NewPerson,
+  updatePerson as updatePersonService,
+} from "../services/person.service";
 
 export function usePersonMutations(familyId?: string) {
   const { user } = useAuth();
+  const createdBy = user?.email ?? "unknown";
 
-  async function addPerson(data: NewPerson) {
-    const docRef = await addDoc(peopleCollection(familyId), {
-      ...data,
-      id: "",
-      marriageIds: [],
-      createdBy: user?.email ?? "unknown",
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    return docRef.id;
-  }
+  const addPerson = useCallback(
+    (data: NewPerson) => createPerson(data, createdBy, familyId),
+    [createdBy, familyId]
+  );
 
-  async function updatePerson(personId: string, data: Partial<Person>) {
-    const cleanData: Record<string, unknown> = {
-      updatedAt: Date.now(),
-    };
+  const updatePerson = useCallback(
+    (personId: string, data: Partial<Person>) =>
+      updatePersonService(personId, data, familyId),
+    [familyId]
+  );
 
-    for (const [key, value] of Object.entries(data)) {
-      if (key === "id") continue;
-      if (value === undefined) {
-        cleanData[key] = deleteField();
-      } else {
-        cleanData[key] = value;
-      }
-    }
-
-    await updateDoc(personDoc(personId, familyId), cleanData);
-  }
-
-  async function deletePerson(personId: string) {
-    await deleteDoc(personDoc(personId, familyId));
-  }
+  const deletePerson = useCallback(
+    (personId: string) => deletePersonService(personId, familyId),
+    [familyId]
+  );
 
   return { addPerson, updatePerson, deletePerson };
 }
