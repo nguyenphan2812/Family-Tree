@@ -11,10 +11,8 @@ interface TreeContextValue {
   onAddChildToPerson: (parentPersonId: string) => void;
   onAddChildToMarriage: (marriageId: string) => void;
   onToggleCollapseMarriage: (marriageId: string) => void;
-  onSelectPerson: (personId: string) => void;
+  onPinPerson: (personId: string) => void;
   onRequireAuth: () => void;
-  hoveredUnionId: string | null;
-  hoveredPersonId: string | null;
   setHoveredUnionId: (id: string | null) => void;
   setHoveredPersonId: (id: string | null) => void;
   selectedPersonId: string | null;

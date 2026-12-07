@@ -131,5 +131,9 @@
   "toastInitRootError": "Failed to initialize family tree",
   "toastResetSuccess": "All family tree data deleted!",
   "toastResetSuccessDesc": "Data has been reset successfully.",
-  "toastResetError": "Failed to delete data"
+  "toastResetError": "Failed to delete data",
+  "pinnedViewing": "Pinned",
+  "clickAgainToEdit": "Edit",
+  "clickAgainToView": "View",
+  "unpinTooltip": "Unpin (Esc)"
 }

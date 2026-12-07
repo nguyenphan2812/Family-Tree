@@ -66,9 +66,16 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
   const [hoveredUnionId, setHoveredUnionId] = useState<string | null>(null);
   const [hoveredPersonId, setHoveredPersonId] = useState<string | null>(null);
 
+  const activeSelectedPerson = selectedPersonId
+    ? people.find((p) => p.id === selectedPersonId) ?? null
+    : null;
+  const activeSelectedPersonId = activeSelectedPerson?.id ?? null;
+  const effectivePersonId = activeSelectedPersonId ?? hoveredPersonId;
+  const effectiveUnionId = activeSelectedPersonId ? null : hoveredUnionId;
+
   const kinshipMap = useMemo(
-    () => computeKinshipMap(hoveredPersonId, people, marriages, i18n.language),
-    [hoveredPersonId, people, marriages, i18n.language]
+    () => computeKinshipMap(effectivePersonId, people, marriages, i18n.language),
+    [effectivePersonId, people, marriages, i18n.language]
   );
 
   const { graphNodes, graphEdges, personGenerations } = useMemo(() => {
@@ -92,7 +99,7 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
   }, [graphNodes, graphEdges, isCompactMode]);
 
   const { displayNodes, displayEdges } = useTreeHighlight({
-    nodes, edges, marriages, hoveredUnionId, hoveredPersonId,
+    nodes, edges, marriages, hoveredUnionId: effectiveUnionId, hoveredPersonId: effectivePersonId,
   });
 
   const modals = useTreeModals({
@@ -121,6 +128,33 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
       return () => clearTimeout(timeout);
     }
   }, [nodes.length, selectedPersonId, fitView]);
+
+  const hasOpenModal = Boolean(
+    modals.editingPersonId ||
+    modals.viewingPersonId ||
+    modals.addingParentForChildId ||
+    modals.addingSpouseForPersonId ||
+    modals.selectingSpouseForChildParentId ||
+    modals.addingChildTargetMarriageId ||
+    modals.isAddingRootTree ||
+    modals.showConfirmReset ||
+    modals.showManageEditors
+  );
+
+  useEffect(() => {
+    document.title = family?.name || t("common:meta.treeTitle");
+  }, [family?.name, i18n.language, t]);
+
+  useEffect(() => {
+    if (!activeSelectedPersonId || hasOpenModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedPersonId(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeSelectedPersonId, hasOpenModal]);
 
   const handleSelectPerson = useCallback((personId: string) => {
     setSelectedPersonId(personId);
@@ -169,13 +203,11 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
       onAddChildToPerson: modals.handleOpenAddChildToPerson,
       onAddChildToMarriage: modals.handleOpenAddChildToMarriage,
       onToggleCollapseMarriage: handleToggleCollapseMarriage,
-      onSelectPerson: handleSelectPerson,
+      onPinPerson: setSelectedPersonId,
       onRequireAuth: signIn,
-      hoveredUnionId,
-      hoveredPersonId,
       setHoveredUnionId,
       setHoveredPersonId,
-      selectedPersonId,
+      selectedPersonId: activeSelectedPersonId,
       kinshipMap,
     }),
     [
@@ -187,11 +219,8 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
       modals.handleOpenAddChildToPerson,
       modals.handleOpenAddChildToMarriage,
       handleToggleCollapseMarriage,
-      handleSelectPerson,
       signIn,
-      hoveredUnionId,
-      hoveredPersonId,
-      selectedPersonId,
+      activeSelectedPersonId,
       kinshipMap,
     ]
   );
@@ -262,6 +291,7 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
           edges={displayEdges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
+          onPaneClick={() => setSelectedPersonId(null)}
           minZoom={0.1}
           maxZoom={2}
         >
@@ -292,6 +322,40 @@ function TreeCanvasInner({ familyId }: TreeCanvasProps) {
             style={{ width: 220, height: 160 }}
           />
         </ReactFlow>
+
+        {activeSelectedPerson && (
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-8rem)] flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 backdrop-blur-md shadow-md dark:shadow-xl text-xs text-slate-700 dark:text-slate-200">
+            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0 hidden sm:inline">
+              {t("tree:pinnedViewing")}:
+            </span>
+            <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+              {[activeSelectedPerson.lastName, activeSelectedPerson.firstName]
+                .filter(Boolean)
+                .join(" ") || t("tree:unknownName")}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                isEditor
+                  ? modals.setEditingPersonId(activeSelectedPerson.id)
+                  : modals.setViewingPersonId(activeSelectedPerson.id)
+              }
+              className="shrink-0 px-2 py-0.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-medium transition cursor-pointer"
+            >
+              {isEditor ? t("tree:clickAgainToEdit") : t("tree:clickAgainToView")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedPersonId(null)}
+              title={t("tree:unpinTooltip")}
+              aria-label={t("tree:unpinTooltip")}
+              className="shrink-0 w-5 h-5 flex items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         <TreeModals
           familyId={familyId}

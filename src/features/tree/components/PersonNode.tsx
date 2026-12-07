@@ -18,9 +18,8 @@ export function PersonNode({ id, data }: NodeProps) {
     onAddParent,
     onAddSpouse,
     onAddChildToPerson,
-    onSelectPerson,
+    onPinPerson,
     onRequireAuth,
-    hoveredPersonId,
     setHoveredPersonId,
     selectedPersonId,
     kinshipMap,
@@ -80,7 +79,7 @@ export function PersonNode({ id, data }: NodeProps) {
 
   // Show action buttons ONLY when user is an editor, hovered, and NOT placeholder
   const showActionButtons = isEditor && hovered && !isPlaceholder;
-  const kinshipLabel = hoveredPersonId ? kinshipMap.get(id) : undefined;
+  const kinshipLabel = kinshipMap.get(id);
 
   return (
     <div
@@ -93,11 +92,14 @@ export function PersonNode({ id, data }: NodeProps) {
         setHoveredPersonId(null);
       }}
       onClick={() => {
-        onSelectPerson(id);
-        if (isEditor) {
-          onEditPerson(id);
+        if (selectedPersonId === id) {
+          if (isEditor) {
+            onEditPerson(id);
+          } else {
+            onViewPerson(id);
+          }
         } else {
-          onViewPerson(id);
+          onPinPerson(id);
         }
       }}
       className={`relative rounded-2xl border p-2 flex flex-col items-center justify-between text-center cursor-pointer transition-all shadow-md bg-white dark:bg-slate-900 ${borderColor}`}
