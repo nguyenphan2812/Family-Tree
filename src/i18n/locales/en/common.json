@@ -39,6 +39,16 @@
   },
   "errors": {
     "generic": "Something went wrong.",
-    "permissionDenied": "You do not have permission to perform this action."
+    "permissionDenied": "You do not have permission to perform this action.",
+    "unavailable": "Service is temporarily unavailable. Please try again.",
+    "notFound": "The requested data was not found.",
+    "unauthenticated": "Please sign in to continue."
+  },
+  "meta": {
+    "appTitle": "Family Tree - Online Genealogy",
+    "appDescription": "Manage and preserve your family heritage",
+    "treeTitle": "Family Tree",
+    "treeDescription": "Visual family lineage and genealogy",
+    "defaultFamilyName": "Family Tree"
   }
 }

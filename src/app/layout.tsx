@@ -3,11 +3,15 @@ import "./globals.css";
 import "@xyflow/react/dist/style.css";
 import { ThemeProvider } from "@/src/providers/ThemeProvider";
 import { UIHelperProvider } from "@/src/providers/UIHelperProvider";
+import { getLocaleMetadata, getServerLocale } from "@/src/i18n/metadata";
 
-export const metadata: Metadata = {
-  title: "Family Tree - Gia Phả Trực Tuyến",
-  description: "Quản lý và lưu truyền cội nguồn gia tộc",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { meta } = await getLocaleMetadata();
+  return {
+    title: meta.appTitle,
+    description: meta.appDescription,
+  };
+}
 
 const themeScript = `
 (function() {
@@ -25,13 +29,15 @@ const themeScript = `
 })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getServerLocale();
+
   return (
-    <html lang="vi" className="h-full antialiased" suppressHydrationWarning>
+    <html lang={locale} className="h-full antialiased" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

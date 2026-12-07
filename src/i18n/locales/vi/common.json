@@ -39,6 +39,16 @@
   },
   "errors": {
     "generic": "Đã xảy ra sự cố.",
-    "permissionDenied": "Bạn không có quyền thực hiện thao tác này."
+    "permissionDenied": "Bạn không có quyền thực hiện thao tác này.",
+    "unavailable": "Dịch vụ tạm thời gián đoạn. Vui lòng thử lại.",
+    "notFound": "Không tìm thấy dữ liệu yêu cầu.",
+    "unauthenticated": "Vui lòng đăng nhập để tiếp tục."
+  },
+  "meta": {
+    "appTitle": "Family Tree - Gia Phả Trực Tuyến",
+    "appDescription": "Quản lý và lưu truyền cội nguồn gia tộc",
+    "treeTitle": "Cây Gia Phả",
+    "treeDescription": "Phả hệ trực quan dòng họ",
+    "defaultFamilyName": "Cây Gia Phả"
   }
 }

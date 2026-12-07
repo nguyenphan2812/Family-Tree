@@ -110,7 +110,7 @@ export const familyConverter: FirestoreDataConverter<Family> = {
 
     return {
       id: snapshot.id,
-      name: data.name || (snapshot.id === "phan-family" ? "Gia phả họ Phan" : "Cây Gia Phả"),
+      name: data.name || "",
       description: data.description || "",
       editorEmails,
       viewerEmails,

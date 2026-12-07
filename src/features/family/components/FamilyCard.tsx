@@ -49,7 +49,7 @@ export function FamilyCard({ family, currentUserEmail, onSelect }: FamilyCardPro
       {/* Bottom section: Title & Details */}
       <div className="space-y-2 mt-auto">
         <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-300 transition-colors line-clamp-1">
-          {family.name}
+          {family.name || t("common:meta.defaultFamilyName")}
         </h3>
 
         {family.description ? (

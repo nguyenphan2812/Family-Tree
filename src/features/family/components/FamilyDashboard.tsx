@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useUserFamilies } from "../hooks/useUserFamilies";
 import { useAuth } from "@/src/features/auth/hooks/useAuth";
 import { useTranslation } from "@/src/i18n";
@@ -14,10 +14,14 @@ import { LanguageToggle } from "@/src/components/LanguageToggle";
 export function FamilyDashboard() {
   const { families, loading, user } = useUserFamilies();
   const { signIn, logOut, isSigningIn } = useAuth();
-  const { t } = useTranslation(["dashboard", "auth", "common"]);
+  const { t, i18n } = useTranslation(["dashboard", "auth", "common"]);
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [openingTreeId, setOpeningTreeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = t("common:meta.appTitle");
+  }, [i18n.language, t]);
 
   const filteredFamilies = useMemo(() => {
     if (!searchQuery.trim()) return families;

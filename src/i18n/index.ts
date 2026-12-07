@@ -63,6 +63,7 @@ if (!i18n.isInitialized) {
 export function syncDocumentLang(locale: string) {
   if (typeof document !== "undefined") {
     document.documentElement.lang = locale;
+    document.cookie = `ft_locale=${locale}; path=/; max-age=31536000; SameSite=Lax`;
   }
 }
 
